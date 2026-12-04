@@ -1,4 +1,4 @@
-.PHONY: up down reset health logs ps test test-integration lint format typecheck load-invalid
+.PHONY: up down reset health logs ps test test-integration evaluate lint format typecheck load-invalid
 
 PY := .venv/bin/python
 
@@ -37,6 +37,9 @@ test-integration: ## Run all tests, including database tests, against a throwawa
 
 load-invalid:  ## Run samples/invalid_ingest.csv through ingest to show rejection and logging
 	@docker compose exec -T api python -m app.cli run-invalid
+
+evaluate:      ## Re-run the ablation study and rewrite docs/evaluation/
+	cd backend && ../$(PY) -m app.cli evaluate --out ../docs/evaluation
 
 lint:
 	cd backend && ../$(PY) -m ruff check . && ../$(PY) -m ruff format --check .

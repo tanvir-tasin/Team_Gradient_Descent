@@ -119,6 +119,20 @@ def cmd_export_generated(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_evaluate(args: argparse.Namespace) -> int:
+    """Run the role ablation study and write the report. Needs no database."""
+    from app.evaluation.ablation import run_all
+    from app.evaluation.report import render_markdown
+
+    results = run_all(per_class=args.per_class, seeds=args.seeds)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "role_ablation.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    (out / "ROLE_ABLATION.md").write_text(render_markdown(results), encoding="utf-8")
+    print(f"Wrote {out / 'ROLE_ABLATION.md'} and {out / 'role_ablation.json'}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="app.cli", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -144,6 +158,12 @@ def main(argv: list[str] | None = None) -> int:
     export = sub.add_parser("export-generated", help="Export generated baseline rows to CSV")
     export.add_argument("--out", required=True)
     export.set_defaults(func=cmd_export_generated)
+
+    evaluate = sub.add_parser("evaluate", help="Run the role ablation study")
+    evaluate.add_argument("--out", required=True, help="Directory for the report")
+    evaluate.add_argument("--per-class", type=int, default=300)
+    evaluate.add_argument("--seeds", type=int, default=200)
+    evaluate.set_defaults(func=cmd_evaluate)
 
     args = parser.parse_args(argv)
     # Logs go to stderr so stdout carries only the command's JSON result.
