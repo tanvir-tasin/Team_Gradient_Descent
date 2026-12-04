@@ -124,6 +124,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     from app.evaluation.ablation import run_all
     from app.evaluation.report import render_markdown
 
+    configure_logging("cli", "ERROR", stream=sys.stderr)  # hundreds of scoring runs: keep quiet
     results = run_all(per_class=args.per_class, seeds=args.seeds)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

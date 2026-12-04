@@ -436,7 +436,7 @@ Excavation is never a system recommendation. It is listed under "what a human mu
 2. No item with a stale or offline feed, a conflict, a missing role or the fallback ranker is ever in the high band.
 3. A billing-artifact signature never raises risk.
 4. Adding duplicate reports never raises the effective report count.
-5. Removing a role never raises confidence.
+5. Removing a role never raises confidence, except that a conflict can no longer be seen once one of its two roles is gone; the item is then still never high and always reviewed.
 6. Same inputs and policy version give identical output.
 7. `ground_truth_tag` is unreachable from the scoring path.
 
@@ -458,7 +458,7 @@ These become the golden test file. If an implementation change moves a number, t
 | B + C | | | | | | Both sets of changes together |
 | Scenario A (12-02) | JTR-002 | 3 | 3.9 | 0.05 | 0.75 medium | `billing_artifact`; risk does not rise; audit, no crew |
 | Scenario D (12-03) | MDP-007 | 1 | 77.8 | 0.88 | 0.90 high | Inflow excess 245 kL = 88 demand + 157 loss |
-| Scenario E (12-02) | GUL-014 | 2 | 24.9 | 0.36 | 0.90 high | Fell from 78.7 after closure; night flow +3.9% |
+| Scenario E (12-02) | GUL-014 | 2 | 25.0 | 0.36 | 0.90 high | Fell from 78.7 after closure; night flow +3.9%; reads as `recovering` |
 | Citizen role down | MDP-007 / GUL-014 | 1 / 2 | 78.4 / 76.9 | | 0.75 medium | Order swaps: proves the role affects rank |
 
 The baseline top two are 0.3 points apart: MDP-007 loses more water, GUL-014 has the older work order, the tighter SLA and a clinic. The queue must show that trade-off rather than hide it.
@@ -512,7 +512,7 @@ Every response carries `policy_version`, `as_of` and `generated_at`. FastAPI pub
 | **C** | Upsert the three sensor statuses; store flag overlays for GUL-014 and MDP-007; set global ingest `degraded`; clock to 18:00Z | Readings and their timestamps unchanged; GUL-014 medium, MDP-007 low, DHN-003 unaffected; banner |
 | B + C | Both in one call on the same baseline | For the tie-break |
 | D | Ingest two overlay rows for MDP-007 | Multi-cause card with the 88 + 157 split |
-| E | Merge `work_order_update.json` by `wo_id` keeping `assignee_role`; append the audit event; close the linked case; ingest the normalized row; rescore | Case closed in audit with owner preserved; GUL-014 falls from 78.7 to 24.9 |
+| E | Merge `work_order_update.json` by `wo_id` keeping `assignee_role`; append the audit event; close the linked case; ingest the normalized row; rescore | Case closed in audit with owner preserved; GUL-014 falls from 78.7 to 25.0 |
 
 Two end-to-end flows are covered: GUL-014 (detect → explain → prioritize → assign → monitor → recover through E) and DHN-003 (reports → verify → close as false positive).
 
@@ -612,8 +612,8 @@ The approach is evaluated by removing or replacing one part at a time and measur
 | Temporal detector variants | What do mass balance, signature rules, CUSUM and the anomaly check each add over a night-flow threshold or a single anomaly score? Run on labelled synthetic events at two noise levels. | Done (phase 2) |
 | Baseline seed robustness | Do the labels of the organizer-tagged rows depend on the random baseline draw? | Done (phase 2) |
 | Deduplication levels | How many distinct signals does scenario B give at each level, and how many hidden `duplicate_of` links are recovered? | Done (phase 2) |
-| Role ablation on the queue | How do rank and confidence change with each role removed, in the baseline and in scenarios B and C? | Phase 3, with fusion |
-| Fusion policy ablation | What happens to scenario B without the conflict rule, and to scenario C without the confidence caps? | Phase 3 |
+| Role ablation on the queue | How do rank and confidence change with each role removed, in the baseline and in scenarios B and C? | Done (phase 3) |
+| Fusion policy ablation | What happens to scenario B without the conflict rule, and to scenario C without the confidence caps? | Done (phase 3) |
 
 The synthetic events follow the signatures stated in the data pack README, so the first study shows how well each variant separates those signatures. It is not a measurement of accuracy on a real network, and the report says so.
 

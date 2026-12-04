@@ -83,3 +83,68 @@ Untagged rows of quiet DMAs called a leak: 0 of 1600.
 | levels 1-3: + same incident | 4 | 1.9 | 0.633 |
 
 With the organizers' 5 `duplicate_of` links hidden (baseline and scenario B reports together), the links recovered without them were: near-identical text only: 3 of 5; text + same incident: 4 of 5.
+
+## 5. Removing one role at a time
+
+The queue is re-scored with one role switched off. Every removal changes the scores, so every role affects the rank. A missing role always forces review and never leaves an item in the high band.
+
+### Baseline (watching DMA-GUL-014)
+
+| Roles | Top three (priority) | Rank | Risk | Confidence | Review required |
+|---|---|---|---|---|---|
+| all roles | DMA-GUL-014 (78.7), DMA-MDP-007 (78.4), DMA-JTR-002 (3.9) | 1 | 0.95 | 0.9 high | no |
+| without temporal | DMA-GUL-014 (39.0), DMA-MDP-007 (22.6), DMA-JTR-002 (14.8) | 1 | 0.5 | 0.5 low | yes |
+| without hydraulic | DMA-GUL-014 (71.8), DMA-MDP-007 (71.0), DMA-JTR-002 (3.7) | 1 | 0.87 | 0.75 medium | yes |
+| without citizen | DMA-MDP-007 (78.4), DMA-GUL-014 (76.9), DMA-JTR-002 (3.9) | 2 | 0.93 | 0.75 medium | yes |
+| without impact | DMA-GUL-014 (47.6), DMA-MDP-007 (45.1), DMA-DHN-003 (2.6) | 1 | 0.95 | 0.79 medium | yes |
+
+### Scenario B (watching DMA-DHN-003)
+
+| Roles | Top three (priority) | Rank | Risk | Confidence | Review required |
+|---|---|---|---|---|---|
+| all roles | DMA-GUL-014 (78.7), DMA-MDP-007 (78.4), DMA-DHN-003 (8.5) | 3 | 0.13 | 0.54 low | yes |
+| without temporal | DMA-GUL-014 (39.1), DMA-DHN-003 (26.4), DMA-MDP-007 (22.6) | 2 | 0.39 | 0.5 low | yes |
+| without hydraulic | DMA-GUL-014 (71.8), DMA-MDP-007 (71.0), DMA-DHN-003 (7.7) | 3 | 0.11 | 0.54 low | yes |
+| without citizen | DMA-MDP-007 (78.4), DMA-GUL-014 (76.9), DMA-JTR-002 (3.9) | 4 | 0.05 | 0.75 medium | yes |
+| without impact | DMA-GUL-014 (47.6), DMA-MDP-007 (45.1), DMA-DHN-003 (6.3) | 3 | 0.13 | 0.54 low | yes |
+
+### Scenario C (watching DMA-MDP-007)
+
+| Roles | Top three (priority) | Rank | Risk | Confidence | Review required |
+|---|---|---|---|---|---|
+| all roles | DMA-GUL-014 (78.7), DMA-MDP-007 (78.4), DMA-JTR-002 (3.9) | 2 | 0.9 | 0.54 low | yes |
+| without temporal | DMA-GUL-014 (39.1), DMA-MDP-007 (22.6), DMA-JTR-002 (14.9) | 2 | 0.32 | 0.3 low | yes |
+| without hydraulic | DMA-GUL-014 (71.8), DMA-MDP-007 (71.0), DMA-JTR-002 (3.7) | 2 | 0.82 | 0.55 medium | yes |
+| without citizen | DMA-MDP-007 (78.4), DMA-GUL-014 (76.9), DMA-JTR-002 (3.9) | 1 | 0.9 | 0.35 low | yes |
+| without impact | DMA-GUL-014 (47.6), DMA-MDP-007 (45.1), DMA-DHN-003 (2.6) | 2 | 0.9 | 0.54 low | yes |
+
+## 6. Switching off parts of the fusion policy
+
+What the two demo scenarios would show without the conflict rules or without the confidence ceilings. These switches exist only for this study.
+
+### scenario B, DMA-DHN-003 (report flood, flat metrics)
+
+| Policy | Assessment | Next step | Confidence | Review required | Crew suggested |
+|---|---|---|---|---|---|
+| full policy | report_driven_suspicion | field_verification | 0.54 low | yes | no |
+| no conflict rules | normal | none | 0.9 high | no | no |
+| no confidence ceilings | report_driven_suspicion | field_verification | 0.88 high | yes | no |
+| neither | normal | none | 1.0 high | no | no |
+
+### scenario C, DMA-GUL-014 (stale feed)
+
+| Policy | Assessment | Next step | Confidence | Review required | Crew suggested |
+|---|---|---|---|---|---|
+| full policy | suspected_physical_loss | acoustic_survey | 0.64 medium | no | yes |
+| no conflict rules | suspected_physical_loss | acoustic_survey | 0.64 medium | no | yes |
+| no confidence ceilings | suspected_physical_loss | acoustic_survey | 0.64 medium | no | yes |
+| neither | suspected_physical_loss | acoustic_survey | 0.64 medium | no | yes |
+
+### scenario C, DMA-MDP-007 (sensor offline)
+
+| Policy | Assessment | Next step | Confidence | Review required | Crew suggested |
+|---|---|---|---|---|---|
+| full policy | loss_plus_demand | field_verification | 0.54 low | yes | no |
+| no conflict rules | loss_plus_demand | field_verification | 0.54 low | yes | no |
+| no confidence ceilings | loss_plus_demand | acoustic_survey | 0.6 medium | no | yes |
+| neither | loss_plus_demand | acoustic_survey | 0.6 medium | no | yes |

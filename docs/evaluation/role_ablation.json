@@ -280,5 +280,453 @@
       "near-identical text only": 3,
       "text + same incident": 4
     }
+  },
+  "roles": {
+    "baseline": {
+      "all roles": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-GUL-014",
+        "watched_rank": 1,
+        "watched_risk": 0.95,
+        "watched_confidence": 0.9,
+        "watched_band": "high",
+        "watched_review_required": false,
+        "watched_assessment": "suspected_physical_loss",
+        "watched_next_step": "acoustic_survey",
+        "watched_crew_suggested": true
+      },
+      "without temporal": {
+        "top_three": [
+          "DMA-GUL-014 (39.0)",
+          "DMA-MDP-007 (22.6)",
+          "DMA-JTR-002 (14.8)"
+        ],
+        "watched": "DMA-GUL-014",
+        "watched_rank": 1,
+        "watched_risk": 0.5,
+        "watched_confidence": 0.5,
+        "watched_band": "low",
+        "watched_review_required": true,
+        "watched_assessment": "hydraulic_stress_unconfirmed",
+        "watched_next_step": "field_verification",
+        "watched_crew_suggested": false
+      },
+      "without hydraulic": {
+        "top_three": [
+          "DMA-GUL-014 (71.8)",
+          "DMA-MDP-007 (71.0)",
+          "DMA-JTR-002 (3.7)"
+        ],
+        "watched": "DMA-GUL-014",
+        "watched_rank": 1,
+        "watched_risk": 0.87,
+        "watched_confidence": 0.75,
+        "watched_band": "medium",
+        "watched_review_required": true,
+        "watched_assessment": "suspected_physical_loss",
+        "watched_next_step": "acoustic_survey",
+        "watched_crew_suggested": false
+      },
+      "without citizen": {
+        "top_three": [
+          "DMA-MDP-007 (78.4)",
+          "DMA-GUL-014 (76.9)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-GUL-014",
+        "watched_rank": 2,
+        "watched_risk": 0.93,
+        "watched_confidence": 0.75,
+        "watched_band": "medium",
+        "watched_review_required": true,
+        "watched_assessment": "suspected_physical_loss",
+        "watched_next_step": "acoustic_survey",
+        "watched_crew_suggested": false
+      },
+      "without impact": {
+        "top_three": [
+          "DMA-GUL-014 (47.6)",
+          "DMA-MDP-007 (45.1)",
+          "DMA-DHN-003 (2.6)"
+        ],
+        "watched": "DMA-GUL-014",
+        "watched_rank": 1,
+        "watched_risk": 0.95,
+        "watched_confidence": 0.79,
+        "watched_band": "medium",
+        "watched_review_required": true,
+        "watched_assessment": "suspected_physical_loss",
+        "watched_next_step": "acoustic_survey",
+        "watched_crew_suggested": false
+      }
+    },
+    "scenario B": {
+      "all roles": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-DHN-003 (8.5)"
+        ],
+        "watched": "DMA-DHN-003",
+        "watched_rank": 3,
+        "watched_risk": 0.13,
+        "watched_confidence": 0.54,
+        "watched_band": "low",
+        "watched_review_required": true,
+        "watched_assessment": "report_driven_suspicion",
+        "watched_next_step": "field_verification",
+        "watched_crew_suggested": false
+      },
+      "without temporal": {
+        "top_three": [
+          "DMA-GUL-014 (39.1)",
+          "DMA-DHN-003 (26.4)",
+          "DMA-MDP-007 (22.6)"
+        ],
+        "watched": "DMA-DHN-003",
+        "watched_rank": 2,
+        "watched_risk": 0.39,
+        "watched_confidence": 0.5,
+        "watched_band": "low",
+        "watched_review_required": true,
+        "watched_assessment": "report_driven_suspicion",
+        "watched_next_step": "field_verification",
+        "watched_crew_suggested": false
+      },
+      "without hydraulic": {
+        "top_three": [
+          "DMA-GUL-014 (71.8)",
+          "DMA-MDP-007 (71.0)",
+          "DMA-DHN-003 (7.7)"
+        ],
+        "watched": "DMA-DHN-003",
+        "watched_rank": 3,
+        "watched_risk": 0.11,
+        "watched_confidence": 0.54,
+        "watched_band": "low",
+        "watched_review_required": true,
+        "watched_assessment": "report_driven_suspicion",
+        "watched_next_step": "field_verification",
+        "watched_crew_suggested": false
+      },
+      "without citizen": {
+        "top_three": [
+          "DMA-MDP-007 (78.4)",
+          "DMA-GUL-014 (76.9)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-DHN-003",
+        "watched_rank": 4,
+        "watched_risk": 0.05,
+        "watched_confidence": 0.75,
+        "watched_band": "medium",
+        "watched_review_required": true,
+        "watched_assessment": "normal",
+        "watched_next_step": "none",
+        "watched_crew_suggested": false
+      },
+      "without impact": {
+        "top_three": [
+          "DMA-GUL-014 (47.6)",
+          "DMA-MDP-007 (45.1)",
+          "DMA-DHN-003 (6.3)"
+        ],
+        "watched": "DMA-DHN-003",
+        "watched_rank": 3,
+        "watched_risk": 0.13,
+        "watched_confidence": 0.54,
+        "watched_band": "low",
+        "watched_review_required": true,
+        "watched_assessment": "report_driven_suspicion",
+        "watched_next_step": "field_verification",
+        "watched_crew_suggested": false
+      }
+    },
+    "scenario C": {
+      "all roles": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-MDP-007",
+        "watched_rank": 2,
+        "watched_risk": 0.9,
+        "watched_confidence": 0.54,
+        "watched_band": "low",
+        "watched_review_required": true,
+        "watched_assessment": "loss_plus_demand",
+        "watched_next_step": "field_verification",
+        "watched_crew_suggested": false
+      },
+      "without temporal": {
+        "top_three": [
+          "DMA-GUL-014 (39.1)",
+          "DMA-MDP-007 (22.6)",
+          "DMA-JTR-002 (14.9)"
+        ],
+        "watched": "DMA-MDP-007",
+        "watched_rank": 2,
+        "watched_risk": 0.32,
+        "watched_confidence": 0.3,
+        "watched_band": "low",
+        "watched_review_required": true,
+        "watched_assessment": "insufficient_data",
+        "watched_next_step": "restore_data_feed",
+        "watched_crew_suggested": false
+      },
+      "without hydraulic": {
+        "top_three": [
+          "DMA-GUL-014 (71.8)",
+          "DMA-MDP-007 (71.0)",
+          "DMA-JTR-002 (3.7)"
+        ],
+        "watched": "DMA-MDP-007",
+        "watched_rank": 2,
+        "watched_risk": 0.82,
+        "watched_confidence": 0.55,
+        "watched_band": "medium",
+        "watched_review_required": true,
+        "watched_assessment": "loss_plus_demand",
+        "watched_next_step": "acoustic_survey",
+        "watched_crew_suggested": false
+      },
+      "without citizen": {
+        "top_three": [
+          "DMA-MDP-007 (78.4)",
+          "DMA-GUL-014 (76.9)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-MDP-007",
+        "watched_rank": 1,
+        "watched_risk": 0.9,
+        "watched_confidence": 0.35,
+        "watched_band": "low",
+        "watched_review_required": true,
+        "watched_assessment": "loss_plus_demand",
+        "watched_next_step": "field_verification",
+        "watched_crew_suggested": false
+      },
+      "without impact": {
+        "top_three": [
+          "DMA-GUL-014 (47.6)",
+          "DMA-MDP-007 (45.1)",
+          "DMA-DHN-003 (2.6)"
+        ],
+        "watched": "DMA-MDP-007",
+        "watched_rank": 2,
+        "watched_risk": 0.9,
+        "watched_confidence": 0.54,
+        "watched_band": "low",
+        "watched_review_required": true,
+        "watched_assessment": "loss_plus_demand",
+        "watched_next_step": "field_verification",
+        "watched_crew_suggested": false
+      }
+    }
+  },
+  "fusion_policy": {
+    "scenario B, DMA-DHN-003 (report flood, flat metrics)": {
+      "full policy": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-DHN-003 (8.5)"
+        ],
+        "watched": "DMA-DHN-003",
+        "watched_rank": 3,
+        "watched_risk": 0.13,
+        "watched_confidence": 0.54,
+        "watched_band": "low",
+        "watched_review_required": true,
+        "watched_assessment": "report_driven_suspicion",
+        "watched_next_step": "field_verification",
+        "watched_crew_suggested": false
+      },
+      "no conflict rules": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-DHN-003 (8.5)"
+        ],
+        "watched": "DMA-DHN-003",
+        "watched_rank": 3,
+        "watched_risk": 0.13,
+        "watched_confidence": 0.9,
+        "watched_band": "high",
+        "watched_review_required": false,
+        "watched_assessment": "normal",
+        "watched_next_step": "none",
+        "watched_crew_suggested": false
+      },
+      "no confidence ceilings": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-DHN-003 (8.5)"
+        ],
+        "watched": "DMA-DHN-003",
+        "watched_rank": 3,
+        "watched_risk": 0.13,
+        "watched_confidence": 0.88,
+        "watched_band": "high",
+        "watched_review_required": true,
+        "watched_assessment": "report_driven_suspicion",
+        "watched_next_step": "field_verification",
+        "watched_crew_suggested": false
+      },
+      "neither": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-DHN-003 (8.5)"
+        ],
+        "watched": "DMA-DHN-003",
+        "watched_rank": 3,
+        "watched_risk": 0.13,
+        "watched_confidence": 1.0,
+        "watched_band": "high",
+        "watched_review_required": false,
+        "watched_assessment": "normal",
+        "watched_next_step": "none",
+        "watched_crew_suggested": false
+      }
+    },
+    "scenario C, DMA-GUL-014 (stale feed)": {
+      "full policy": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-GUL-014",
+        "watched_rank": 1,
+        "watched_risk": 0.95,
+        "watched_confidence": 0.64,
+        "watched_band": "medium",
+        "watched_review_required": false,
+        "watched_assessment": "suspected_physical_loss",
+        "watched_next_step": "acoustic_survey",
+        "watched_crew_suggested": true
+      },
+      "no conflict rules": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-GUL-014",
+        "watched_rank": 1,
+        "watched_risk": 0.95,
+        "watched_confidence": 0.64,
+        "watched_band": "medium",
+        "watched_review_required": false,
+        "watched_assessment": "suspected_physical_loss",
+        "watched_next_step": "acoustic_survey",
+        "watched_crew_suggested": true
+      },
+      "no confidence ceilings": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-GUL-014",
+        "watched_rank": 1,
+        "watched_risk": 0.95,
+        "watched_confidence": 0.64,
+        "watched_band": "medium",
+        "watched_review_required": false,
+        "watched_assessment": "suspected_physical_loss",
+        "watched_next_step": "acoustic_survey",
+        "watched_crew_suggested": true
+      },
+      "neither": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-GUL-014",
+        "watched_rank": 1,
+        "watched_risk": 0.95,
+        "watched_confidence": 0.64,
+        "watched_band": "medium",
+        "watched_review_required": false,
+        "watched_assessment": "suspected_physical_loss",
+        "watched_next_step": "acoustic_survey",
+        "watched_crew_suggested": true
+      }
+    },
+    "scenario C, DMA-MDP-007 (sensor offline)": {
+      "full policy": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-MDP-007",
+        "watched_rank": 2,
+        "watched_risk": 0.9,
+        "watched_confidence": 0.54,
+        "watched_band": "low",
+        "watched_review_required": true,
+        "watched_assessment": "loss_plus_demand",
+        "watched_next_step": "field_verification",
+        "watched_crew_suggested": false
+      },
+      "no conflict rules": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-MDP-007",
+        "watched_rank": 2,
+        "watched_risk": 0.9,
+        "watched_confidence": 0.54,
+        "watched_band": "low",
+        "watched_review_required": true,
+        "watched_assessment": "loss_plus_demand",
+        "watched_next_step": "field_verification",
+        "watched_crew_suggested": false
+      },
+      "no confidence ceilings": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-MDP-007",
+        "watched_rank": 2,
+        "watched_risk": 0.9,
+        "watched_confidence": 0.6,
+        "watched_band": "medium",
+        "watched_review_required": false,
+        "watched_assessment": "loss_plus_demand",
+        "watched_next_step": "acoustic_survey",
+        "watched_crew_suggested": true
+      },
+      "neither": {
+        "top_three": [
+          "DMA-GUL-014 (78.7)",
+          "DMA-MDP-007 (78.4)",
+          "DMA-JTR-002 (3.9)"
+        ],
+        "watched": "DMA-MDP-007",
+        "watched_rank": 2,
+        "watched_risk": 0.9,
+        "watched_confidence": 0.6,
+        "watched_band": "medium",
+        "watched_review_required": false,
+        "watched_assessment": "loss_plus_demand",
+        "watched_next_step": "acoustic_survey",
+        "watched_crew_suggested": true
+      }
+    }
   }
 }

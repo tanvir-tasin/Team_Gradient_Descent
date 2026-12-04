@@ -1,4 +1,3 @@
-# ruff: noqa: E501  (long prose strings)
 """Renders the ablation results as Markdown for docs/evaluation/."""
 
 from typing import Any
@@ -97,4 +96,49 @@ def render_markdown(results: dict[str, Any]) -> str:
         + ".",
         "",
     ]
+    if "roles" in results:
+        out += [
+            "## 5. Removing one role at a time",
+            "",
+            "The queue is re-scored with one role switched off. Every removal changes the scores, so "
+            "every role affects the rank. A missing role always forces review and never leaves an "
+            "item in the high band.",
+            "",
+        ]
+        for state, rows in results["roles"].items():
+            watched = next(iter(rows.values()))["watched"]
+            out += [
+                f"### {state[0].upper()}{state[1:]} (watching {watched})",
+                "",
+                "| Roles | Top three (priority) | Rank | Risk | Confidence | Review required |",
+                "|---|---|---|---|---|---|",
+                *[
+                    f"| {name} | {', '.join(r['top_three'])} | {r['watched_rank']} | {r['watched_risk']} | "
+                    f"{r['watched_confidence']} {r['watched_band']} | {'yes' if r['watched_review_required'] else 'no'} |"
+                    for name, r in rows.items()
+                ],
+                "",
+            ]
+    if "fusion_policy" in results:
+        out += [
+            "## 6. Switching off parts of the fusion policy",
+            "",
+            "What the two demo scenarios would show without the conflict rules or without the "
+            "confidence ceilings. These switches exist only for this study.",
+            "",
+        ]
+        for case, rows in results["fusion_policy"].items():
+            out += [
+                f"### {case}",
+                "",
+                "| Policy | Assessment | Next step | Confidence | Review required | Crew suggested |",
+                "|---|---|---|---|---|---|",
+                *[
+                    f"| {name} | {r['watched_assessment']} | {r['watched_next_step']} | "
+                    f"{r['watched_confidence']} {r['watched_band']} | {'yes' if r['watched_review_required'] else 'no'} | "
+                    f"{'yes' if r['watched_crew_suggested'] else 'no'} |"
+                    for name, r in rows.items()
+                ],
+                "",
+            ]
     return "\n".join(out)

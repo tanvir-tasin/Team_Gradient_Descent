@@ -2,7 +2,13 @@
 
 import pytest
 
-from app.evaluation.ablation import dedup_ablation, seed_robustness, temporal_ablation
+from app.evaluation.ablation import (
+    dedup_ablation,
+    fusion_policy_ablation,
+    role_ablation,
+    seed_robustness,
+    temporal_ablation,
+)
 from app.evaluation.report import render_markdown
 
 
@@ -61,3 +67,26 @@ def test_each_dedup_level_and_the_report_render():
         }
     )
     assert "## 4. Deduplication levels" in markdown
+
+
+def test_the_safety_behaviour_comes_from_the_fusion_policy_not_by_accident():
+    study = fusion_policy_ablation()
+    flood = study["scenario B, DMA-DHN-003 (report flood, flat metrics)"]
+    assert flood["full policy"]["watched_band"] == "low"
+    assert flood["full policy"]["watched_review_required"] is True
+    # Without the conflict rule the same flood would read as a quiet, trusted DMA.
+    assert flood["no conflict rules"]["watched_band"] == "high"
+    assert flood["no conflict rules"]["watched_review_required"] is False
+    offline = study["scenario C, DMA-MDP-007 (sensor offline)"]
+    assert offline["full policy"]["watched_band"] == "low"
+    assert offline["no confidence ceilings"]["watched_band"] == "medium"
+    assert offline["no confidence ceilings"]["watched_crew_suggested"] is True
+
+
+def test_role_ablation_covers_the_three_states():
+    study = role_ablation()
+    assert set(study) == {"baseline", "scenario B", "scenario C"}
+    baseline = study["baseline"]
+    assert baseline["all roles"]["top_three"][0].startswith("DMA-GUL-014")
+    assert baseline["without citizen"]["top_three"][0].startswith("DMA-MDP-007")
+    assert baseline["without temporal"]["watched_review_required"] is True

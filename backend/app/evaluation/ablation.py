@@ -267,6 +267,76 @@ def dedup_ablation(policy: Policy = DEFAULT_POLICY) -> dict[str, Any]:
     }
 
 
+_STATES: dict[str, tuple[str, ...]] = {"baseline": (), "scenario B": ("b",), "scenario C": ("c",)}
+_WATCH = {"baseline": "DMA-GUL-014", "scenario B": "DMA-DHN-003", "scenario C": "DMA-MDP-007"}
+
+
+def _summary(response: Any, watch: str) -> dict[str, Any]:
+    item = next(i for i in response.items if i.dma_id == watch)
+    return {
+        "top_three": [f"{i.dma_id} ({i.priority_score})" for i in response.items[:3]],
+        "watched": watch,
+        "watched_rank": item.rank,
+        "watched_risk": item.risk,
+        "watched_confidence": item.confidence,
+        "watched_band": item.confidence_band,
+        "watched_review_required": item.review_required,
+        "watched_assessment": item.assessment,
+        "watched_next_step": item.next_step,
+        "watched_crew_suggested": item.suggested_crew is not None,
+    }
+
+
+def role_ablation(policy: Policy = DEFAULT_POLICY) -> dict[str, Any]:
+    """Remove one role at a time and re-score the queue. Shows that every role moves the rank,
+    and how confidence reacts to a missing role."""
+    from app.intelligence.pipeline import score
+
+    out: dict[str, Any] = {}
+    for state, scenarios in _STATES.items():
+        rows = {}
+        for label, disabled in (
+            ("all roles", ()),
+            ("without temporal", ("temporal",)),
+            ("without hydraulic", ("hydraulic",)),
+            ("without citizen", ("citizen",)),
+            ("without impact", ("impact",)),
+        ):
+            request = datapack.build_request(*scenarios, disabled_roles=disabled)
+            rows[label] = _summary(score(request, policy), _WATCH[state])
+        out[state] = rows
+    return out
+
+
+def fusion_policy_ablation() -> dict[str, Any]:
+    """Switch off the conflict rules, then the confidence ceilings, and see what the two demo
+    scenarios would have shown. These switches exist only for this study."""
+    from app.intelligence.pipeline import score
+
+    def variant(**changes: bool) -> Policy:
+        fusion = DEFAULT_POLICY.fusion.model_copy(update=changes)
+        return DEFAULT_POLICY.model_copy(update={"fusion": fusion})
+
+    variants = {
+        "full policy": DEFAULT_POLICY,
+        "no conflict rules": variant(enable_conflict_rules=False),
+        "no confidence ceilings": variant(enable_confidence_caps=False),
+        "neither": variant(enable_conflict_rules=False, enable_confidence_caps=False),
+    }
+    cases = {
+        "scenario B, DMA-DHN-003 (report flood, flat metrics)": (("b",), "DMA-DHN-003"),
+        "scenario C, DMA-GUL-014 (stale feed)": (("c",), "DMA-GUL-014"),
+        "scenario C, DMA-MDP-007 (sensor offline)": (("c",), "DMA-MDP-007"),
+    }
+    return {
+        case: {
+            name: _summary(score(datapack.build_request(*scenarios), policy), watch)
+            for name, policy in variants.items()
+        }
+        for case, (scenarios, watch) in cases.items()
+    }
+
+
 def run_all(per_class: int = 300, seeds: int = 200) -> dict[str, Any]:
     return {
         "policy_version": DEFAULT_POLICY.version,
@@ -274,4 +344,6 @@ def run_all(per_class: int = 300, seeds: int = 200) -> dict[str, Any]:
         "temporal_noisy": temporal_ablation(per_class=per_class, noise_scale=3.0),
         "seed_robustness": seed_robustness(seeds=seeds),
         "dedup": dedup_ablation(),
+        "roles": role_ablation(),
+        "fusion_policy": fusion_policy_ablation(),
     }
