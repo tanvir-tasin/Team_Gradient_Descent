@@ -119,6 +119,26 @@ def cmd_export_generated(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_replay(args: argparse.Namespace) -> int:
+    from app.scenarios import engine
+
+    with Session(get_engine()) as session:
+        try:
+            _print(engine.replay(session, args.ids, reset_first=not args.no_reset))
+        except engine.UnknownScenario as exc:
+            print(f"Unknown scenario: {exc.args[0]}. Use a to e.", file=sys.stderr)
+            return 2
+    return 0
+
+
+def cmd_reset(_: argparse.Namespace) -> int:
+    from app.scenarios import engine
+
+    with Session(get_engine()) as session:
+        _print(engine.reset(session))
+    return 0
+
+
 def cmd_evaluate(args: argparse.Namespace) -> int:
     """Run the role ablation study and write the report. Needs no database."""
     from app.evaluation.ablation import run_all
@@ -159,6 +179,12 @@ def main(argv: list[str] | None = None) -> int:
     export = sub.add_parser("export-generated", help="Export generated baseline rows to CSV")
     export.add_argument("--out", required=True)
     export.set_defaults(func=cmd_export_generated)
+
+    replay = sub.add_parser("replay", help="Replay scenarios, e.g. 'replay b c'")
+    replay.add_argument("ids", nargs="+", metavar="ID", help="a, b, c, d or e")
+    replay.add_argument("--no-reset", action="store_true", help="Stack on the current state")
+    replay.set_defaults(func=cmd_replay)
+    sub.add_parser("reset", help="Restore the baseline").set_defaults(func=cmd_reset)
 
     evaluate = sub.add_parser("evaluate", help="Run the role ablation study")
     evaluate.add_argument("--out", required=True, help="Directory for the report")

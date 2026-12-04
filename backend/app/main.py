@@ -3,7 +3,7 @@
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.api import health, ingest, priorities
+from app.api import health, ingest, priorities, scenarios
 from app.core.app_factory import create_app
 from app.core.logging_config import get_logger
 from app.core.metrics import REPLAY_CLOCK
@@ -26,3 +26,4 @@ app = create_app("api", "NRW Command Platform API", on_startup=_publish_replay_c
 app.include_router(health.router)
 app.include_router(ingest.router, prefix="/api/v1")
 app.include_router(priorities.router, prefix="/api/v1")
+app.include_router(scenarios.router, prefix="/api/v1")
