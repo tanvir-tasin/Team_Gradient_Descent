@@ -108,8 +108,32 @@ export const FALSE_POSITIVE_REASONS: Record<string, string> = {
 }
 
 const words = (code: string) => code.replace(/^role_unavailable[:_]/, '').replaceAll('_', ' ')
+const ACRONYMS: Record<string, string> = { dma: 'DMA', sla: 'SLA', nrw: 'NRW', id: 'ID', csv: 'CSV', json: 'JSON' }
 const sentence = (code: string) => {
   const text = words(code)
+  const cased = text.charAt(0).toUpperCase() + text.slice(1)
+  return cased.replace(/\b[a-z]+\b/gi, (word) => ACRONYMS[word.toLowerCase()] ?? word)
+}
+
+const REASON: Record<string, (field: string) => string> = {
+  required: (f) => `Missing ${f}`,
+  not_a_number: (f) => `${f} is not a number`,
+  enum: (f) => `Unknown value in ${f}`,
+  not_in_master: (f) => `${f} not in the master list`,
+  format: (f) => `Invalid format in ${f}`,
+  minimum: (f) => `${f} below the minimum`,
+  out_of_range: (f) => `${f} out of range`,
+  type: (f) => `Wrong type in ${f}`,
+}
+const FIELD: Record<string, string> = {
+  dma_id: 'DMA id', ts: 'timestamp', metered_consumption_kl: 'consumption', night_flow_kl_h: 'night flow',
+  inflow_kl: 'inflow', data_quality_flags: 'quality flag', lat: 'latitude', lon: 'longitude',
+}
+/** "format:ts" becomes "Invalid format in timestamp". */
+export const reasonLabel = (code: string) => {
+  const [rule, field = ''] = code.split(':')
+  const name = FIELD[field] ?? words(field)
+  const text = REASON[rule]?.(name) ?? `${words(rule)} in ${name}`
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 

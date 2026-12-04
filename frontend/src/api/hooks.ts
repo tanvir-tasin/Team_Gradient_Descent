@@ -4,7 +4,7 @@ import { statusLabel } from '@/lib/labels'
 import { get, post, upload } from './client'
 import type {
   Case, CrewPlan, Faults, Health, MapData, Queue, QueueItemDetail, Meta, Rejection,
-  ReviewReport, Scenario, Timeseries,
+  ReviewReport, Scenario, Timeseries, Batch,
 } from './types'
 
 const V1 = '/api/v1'
@@ -50,6 +50,9 @@ export const useCase = (id: string | number | undefined) =>
 
 export const useRejections = () =>
   useQuery({ queryKey: ['rejections'], queryFn: () => get<Rejection[]>(`${V1}/ingest/rejections?limit=200`) })
+
+export const useBatches = () =>
+  useQuery({ queryKey: ['batches'], queryFn: () => get<Batch[]>(`${V1}/ingest/batches?limit=100`) })
 
 export const useReviewReports = () =>
   useQuery({

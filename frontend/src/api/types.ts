@@ -191,6 +191,19 @@ export interface Rejection {
   entity: string
   row_number: number
   reasons: string[]
+  row: Record<string, string | number | null>
+  created_at: string
+}
+
+export interface Batch {
+  batch_id: number
+  entity: string
+  source: string
+  filename: string | null
+  received: number
+  accepted: number
+  skipped_duplicate: number
+  rejected: number
   created_at: string
 }
 
