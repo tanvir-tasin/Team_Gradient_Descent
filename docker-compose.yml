@@ -1,0 +1,78 @@
+name: nrw-command
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-app-env: &app-env
+  ENVIRONMENT: ${ENVIRONMENT:-demo}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?run "make up" to create .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run "make up" to create .env}
+      POSTGRES_DB: ${POSTGRES_DB:?run "make up" to create .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  intelligence:
+    build: ./backend
+    command: ["intelligence"]
+    <<: *hardening
+    environment:
+      <<: *app-env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+
+  api:
+    build: ./backend
+    command: ["api"]
+    <<: *hardening
+    environment:
+      <<: *app-env
+      POSTGRES_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      INTELLIGENCE_URL: http://intelligence:8001
+      INTELLIGENCE_MODE: ${INTELLIGENCE_MODE:-service}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+    volumes:
+      - ./Data_Pack:/data/Data_Pack:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      intelligence:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+volumes:
+  pgdata:
+
+networks:
+  backend:
