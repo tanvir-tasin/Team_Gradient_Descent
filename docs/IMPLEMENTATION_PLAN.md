@@ -263,7 +263,7 @@ Every role returns the same contract for one DMA at `as_of`:
 
 Baseline for a day *t* is the median of the rows from *t*−31 to *t*−4 days. The three-day gap keeps a developing leak out of its own baseline.
 
-Features, each relative to the DMA's own baseline: night-flow uplift, consumption change, inflow change, apparent loss (`inflow − consumption`) and its excess over baseline, robust z-scores (median and MAD), a one-sided CUSUM on standardized night flow over 7 days (k = 0.5, h = 5), and an Isolation Forest score on the relative features as a corroborating vote.
+Features, each relative to the DMA's own baseline: night-flow uplift, consumption change, inflow change, apparent loss (`inflow − consumption`) and its excess over baseline, robust z-scores (median and MAD), a one-sided CUSUM on standardized night flow over 7 days (k = 0.5, h = 5), and an Isolation Forest over the relative features, pooled across DMAs. The forest never names a leak: its one job is to surface days that are unusual in a way no signature rule describes.
 
 Pattern rules follow the signatures stated in the data pack README:
 
@@ -273,7 +273,9 @@ Pattern rules follow the signatures stated in the data pack README:
 | `loss_plus_demand` | loss strength ≥ 0.25 and consumption ≥ +5% and inflow ≥ +5% |
 | `suspected_physical_loss` | loss strength ≥ 0.25 |
 | `demand_surge` | consumption ≥ +5%, inflow ≥ +5%, night flow within ±3% |
-| `recovering` | previous pattern was a loss pattern, a linked work order closed, values moving back to baseline |
+| `emerging_drift` | loss strength between 0.10 and 0.25, CUSUM above its limit, night flow still rising |
+| `recovering` | a linked work order closed, night flow falling but still above baseline |
+| `unusual_pattern_unclassified` | no rule fires, but the pooled Isolation Forest scores the day below the 1st percentile of baseline days |
 | `normal` | none of the above |
 
 Loss strength = 0.5 × min(1, night-flow uplift / 15%) + 0.5 × min(1, excess apparent loss / 5% of baseline inflow). Signal is the loss strength when it is at least 0.25, 0 between 0.10 and 0.25, and −0.5 below 0.10 (fresh, flat readings are evidence against a leak).
@@ -314,7 +316,7 @@ Pipeline per report:
    - Level 3: same incident (same DMA and same symptom within the window). This is the level that joins the Bangla and English copies.
 6. **Count independent signals.** Each group counts once, weighted by its most reliable channel (call centre and ward booth 1.0, app 0.8, social 0.5) and by symptom (clear 1.0, ambiguous 0.5, vague 0.3, off-topic 0). Signal = min(1, effective count / 3). The role also reports raw count, distinct count, share from social media, and the amplification ratio.
 
-Result for scenario B (**verified**): 10 raw reports become 4 distinct signals with an effective count of 1.9; 70% came from social media.
+Result for scenario B (**verified**): 10 raw reports become 4 distinct signals with an effective count of 1.9; 80% came from social media.
 
 | Group | Reports | Best channel |
 |---|---|---|
@@ -598,6 +600,26 @@ The UI is chosen later but must cover: ranked queue with factors and badges, map
 Role and fusion tests need neither Docker nor a database, so they run on any machine today.
 
 **Load test.** Locust, headless, against `GET /api/v1/priorities` (primary path) and `GET /api/v1/priorities/{dma_id}`, at 10, 25 and 50 users for 60 seconds each. Output: HTML and CSV in `docs/load-test/`, summarized in `docs/LOAD_TEST_REPORT.md` with hardware, method, requests per second, p50/p95/p99 and error rate. Target, to be confirmed by the run: p95 under 200 ms and no errors at 50 users.
+
+---
+
+### Ablation study
+
+The approach is evaluated by removing or replacing one part at a time and measuring what is lost. `make evaluate` reruns it and rewrites `docs/evaluation/ROLE_ABLATION.md`; tests assert the claims the documentation makes from it.
+
+| Study | Question | Status |
+|---|---|---|
+| Temporal detector variants | What do mass balance, signature rules, CUSUM and the anomaly check each add over a night-flow threshold or a single anomaly score? Run on labelled synthetic events at two noise levels. | Done (phase 2) |
+| Baseline seed robustness | Do the labels of the organizer-tagged rows depend on the random baseline draw? | Done (phase 2) |
+| Deduplication levels | How many distinct signals does scenario B give at each level, and how many hidden `duplicate_of` links are recovered? | Done (phase 2) |
+| Role ablation on the queue | How do rank and confidence change with each role removed, in the baseline and in scenarios B and C? | Phase 3, with fusion |
+| Fusion policy ablation | What happens to scenario B without the conflict rule, and to scenario C without the confidence caps? | Phase 3 |
+
+The synthetic events follow the signatures stated in the data pack README, so the first study shows how well each variant separates those signatures. It is not a measurement of accuracy on a real network, and the report says so.
+
+### Grafana
+
+Grafana is the visualization layer for both operations and analysis. It gets two provisioned datasources: Prometheus for service metrics, and PostgreSQL through a read-only database user for domain views (night flow against baseline per DMA, the queue with confidence bands, report bursts, case transitions, and the ablation tables).
 
 ---
 
