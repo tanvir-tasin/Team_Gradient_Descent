@@ -24,7 +24,7 @@ In the Compose stack the built files are served by nginx on `http://127.0.0.1:80
 | `/` | Split pane, with List, Map and Matrix views | Ranked queue with search, filters, sort and rank-change markers, beside the decision card |
 | `/overview` | Dashboard | System, role and sensor health, queue by confidence, links to Grafana and alerts |
 | `/dma/:id` | Detail | One DMA as a full record: score header, next step, night flow, rank and confidence reasons, evidence tabs, case and alert text; step to the next DMA by rank |
-| `/cases`, `/cases/:id` | List, Detail | Cases, actions and the audit trail |
+| `/cases`, `/cases/:id` | List, Detail | Cases and their actions; a case shows its progress, the DMA as it stands now, and a filterable, hash-verified history |
 | `/data` | List | Rejected rows and reports with unresolved locations |
 | `/demo` | Settings | Admin only: scenario replay with its result, fault switches, outage commands, invalid ingest, reset |
 

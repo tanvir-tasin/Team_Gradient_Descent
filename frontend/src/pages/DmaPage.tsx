@@ -1,8 +1,8 @@
 // Pattern 2, Detail / Record: everything known about one DMA, laid out as a record.
 
-import { useMemo, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { Activity, ArrowLeft, ChevronLeft, ChevronRight, ClipboardList, FolderOpen, Gauge, Languages, ListOrdered, ShieldCheck, UserCheck, type LucideIcon } from 'lucide-react'
+import { useMemo } from 'react'
+import { useParams } from 'react-router-dom'
+import { Activity, ClipboardList, FolderOpen, Gauge, Languages, ListOrdered, ShieldCheck, UserCheck } from 'lucide-react'
 import { useDmaContext, useItem, useQueue } from '@/api/hooks'
 import type { QueueItem, QueueItemDetail } from '@/api/types'
 import { assessmentLabel, humanise, patternLabel, roleLabel } from '@/lib/labels'
@@ -27,62 +27,14 @@ import {
   reportGroups,
   Weather,
 } from '@/components/DmaDetail'
-import { Button } from '@/components/ui/button'
+import { Metric, RecordNav, Section } from '@/components/record'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-
-function Section({ title, icon: Icon, aside, className, children }: { title: string; icon: LucideIcon; aside?: ReactNode; className?: string; children: ReactNode }) {
-  return (
-    <Card className={cn('min-w-0 gap-3 p-4 md:p-5', className)}>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Icon className="size-4 text-primary" aria-hidden />
-          {title}
-        </h2>
-        {aside}
-      </div>
-      {children}
-    </Card>
-  )
-}
-
-/** Step to the DMA ranked just above or below without going back to the queue. */
-function Step({ to, label, children }: { to?: QueueItem; label: string; children: ReactNode }) {
-  if (!to) {
-    return (
-      <Button variant="outline" size="icon" disabled aria-label={label}>
-        {children}
-      </Button>
-    )
-  }
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button asChild variant="outline" size="icon">
-          <Link to={`/dma/${to.dma_id}`} aria-label={`${label}: ${to.dma_name}`}>
-            {children}
-          </Link>
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        #{to.rank} {to.dma_name}
-      </TooltipContent>
-    </Tooltip>
-  )
-}
-
-function Metric({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0 px-3 first:pl-0 last:pr-0 lg:px-5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums">{children}</dd>
-    </div>
-  )
-}
 
 const ROLE_TONE = { ok: 'bg-ok', degraded: 'bg-warn', unavailable: 'bg-risk' } as const
+
+const neighbour = (entry?: QueueItem) => entry && { to: `/dma/${entry.dma_id}`, label: `#${entry.rank} ${entry.dma_name}` }
 
 function Signals({ item }: { item: QueueItemDetail }) {
   return (
@@ -151,26 +103,13 @@ export function DmaPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <Button asChild variant="ghost" className="-ml-2">
-          <Link to={`/?dma=${dmaId}`}>
-            <ArrowLeft aria-hidden /> Priority queue
-          </Link>
-        </Button>
-        <div className="flex items-center gap-2">
-          {at >= 0 && (
-            <span className="text-sm text-muted-foreground tabular-nums">
-              {at + 1} of {ordered.length}
-            </span>
-          )}
-          <Step to={ordered[at - 1]} label="Higher priority">
-            <ChevronLeft aria-hidden />
-          </Step>
-          <Step to={ordered[at + 1]} label="Lower priority">
-            <ChevronRight aria-hidden />
-          </Step>
-        </div>
-      </div>
+      <RecordNav
+        back={{ to: `/?dma=${dmaId}`, label: 'Priority queue' }}
+        position={at + 1}
+        total={ordered.length}
+        previous={neighbour(ordered[at - 1])}
+        next={neighbour(ordered[at + 1])}
+      />
 
       {isLoading ? (
         <Loading />
