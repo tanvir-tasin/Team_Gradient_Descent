@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { Link } from 'react-router-dom'
+import { Building2, Droplets, Maximize2, MessageSquare, Route, Users } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { useCase, useDmaContext, useItem } from '@/api/hooks'
 import { AssetGraph } from '@/components/AssetGraph'
@@ -9,7 +10,9 @@ import type { QueueItemDetail } from '@/api/types'
 import { assessmentLabel, capLabel, caveatLabel, humanise, localTime, nextStepLabel, patternLabel, reviewLabel } from '@/lib/labels'
 import { BandBadge, ConfidenceRing, DegradedBadge, Disclosure, Empty, ErrorNote, Field, Notice, ReviewBadge, Segmented, StatusBadge } from '@/components/bits'
 import { CaseActions, OpenCaseButton } from '@/components/CaseActions'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 
@@ -63,6 +66,21 @@ function RankFactors({ item }: { item: QueueItemDetail }) {
       <Bar label="Citizen reports" value={f.citizen ?? 0} max={3} signed />
       <Bar label="Impact" value={f.impact_score ?? 0} max={1} tone="bg-warn" />
     </>
+  )
+}
+
+function Stat({ icon: Icon, label, value, unit }: { icon: typeof Droplets; label: string; value: string; unit?: string }) {
+  return (
+    <div className="min-w-0 rounded-xl border bg-card px-3 py-2.5">
+      <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Icon className="size-3.5 shrink-0" aria-hidden />
+        <span className="truncate">{label}</span>
+      </dt>
+      <dd className="mt-1 text-sm font-semibold break-words">
+        {value}
+        {unit && <span className="ml-1 text-xs font-normal text-muted-foreground">{unit}</span>}
+      </dd>
+    </div>
   )
 }
 
@@ -122,22 +140,29 @@ function Decision({ item }: { item: QueueItemDetail }) {
         </Notice>
       )}
 
-      <div>
-        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Next step</p>
-        <p className="mt-0.5 text-base font-medium">{nextStepLabel(item.next_step)}</p>
-        {item.suggested_crew ? (
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Suggested: {item.suggested_crew.crew_name} · slot {item.suggested_crew.slot}
-          </p>
-        ) : (
-          item.crew_note && <p className="mt-0.5 text-sm text-muted-foreground">{item.crew_note}</p>
-        )}
+      <div className="flex gap-3 rounded-xl border border-primary/25 bg-accent/40 px-4 py-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+          <Route className="size-4.5" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Next step</p>
+          <p className="text-base font-medium">{nextStepLabel(item.next_step)}</p>
+          {item.suggested_crew ? (
+            <p className="mt-1.5 inline-flex flex-wrap items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-xs shadow-card">
+              <Users className="size-3.5 text-primary" aria-hidden />
+              <span className="font-medium">{item.suggested_crew.crew_name}</span>
+              <span className="text-muted-foreground">slot {item.suggested_crew.slot} · suggestion</span>
+            </p>
+          ) : (
+            item.crew_note && <p className="mt-0.5 text-sm text-muted-foreground">{item.crew_note}</p>
+          )}
+        </div>
       </div>
 
-      <dl className="grid grid-cols-3 gap-3 rounded-lg bg-muted/60 px-3 py-2.5">
-        <Field label="Loss band">{item.loss_band_kl_day[1] > 0 ? `${item.loss_band_kl_day[0]}–${item.loss_band_kl_day[1]} kL/day` : '—'}</Field>
-        <Field label="Reports (24 h)">{reportsText(item)}</Field>
-        <Field label="Critical sites">{sitesText(item)}</Field>
+      <dl className="grid grid-cols-3 gap-2">
+        <Stat icon={Droplets} label="Loss band" value={item.loss_band_kl_day[1] > 0 ? `${item.loss_band_kl_day[0]}–${item.loss_band_kl_day[1]}` : '—'} unit={item.loss_band_kl_day[1] > 0 ? 'kL/day' : undefined} />
+        <Stat icon={MessageSquare} label="Reports (24 h)" value={reportsText(item)} />
+        <Stat icon={Building2} label="Critical sites" value={sitesText(item)} />
       </dl>
 
       <div className="space-y-1.5">
@@ -282,7 +307,7 @@ function AlertText({ item }: { item: QueueItemDetail }) {
 }
 
 /** The decision card for one DMA. Used in the split pane and as a full page on phones. */
-export function DmaDetail({ dmaId }: { dmaId: string }) {
+export function DmaDetail({ dmaId, inPane = false }: { dmaId: string; inPane?: boolean }) {
   const { data, isLoading, error, refetch } = useItem(dmaId)
   const card = useRef<HTMLElement>(null)
   const score = useRef<HTMLSpanElement>(null)
@@ -350,6 +375,18 @@ export function DmaDetail({ dmaId }: { dmaId: string }) {
             ))}
           </div>
         </div>
+        {inPane && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button asChild variant="ghost" size="icon" className="shrink-0">
+                <Link to={`/dma/${item.dma_id}`} aria-label="Open full page">
+                  <Maximize2 aria-hidden />
+                </Link>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Open full page</TooltipContent>
+          </Tooltip>
+        )}
       </header>
       <Tabs defaultValue="decision">
         <TabsList>
