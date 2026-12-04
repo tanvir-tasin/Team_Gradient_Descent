@@ -26,9 +26,15 @@ CV_APPARENT_LOSS = 0.05
 GENERATOR_VERSION = "1.0.0"
 
 
-def generate_baseline(dma_id: str, anchor: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return generated rows for one DMA. `anchor` is its earliest starter row."""
-    rng = np.random.default_rng(zlib.crc32(dma_id.encode("utf-8")))
+def generate_baseline(
+    dma_id: str, anchor: dict[str, Any], seed_offset: int = 0
+) -> list[dict[str, Any]]:
+    """Return generated rows for one DMA. `anchor` is its earliest starter row.
+
+    `seed_offset` is 0 in production. Evaluation varies it to check that conclusions do not
+    depend on one particular random draw.
+    """
+    rng = np.random.default_rng(zlib.crc32(dma_id.encode("utf-8")) + seed_offset)
     consumption0: float = anchor["metered_consumption_kl"]
     night_flow0: float = anchor["night_flow_kl_h"]
     inflow0: float | None = anchor.get("inflow_kl")
