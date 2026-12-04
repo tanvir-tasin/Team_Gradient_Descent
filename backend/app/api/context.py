@@ -1,6 +1,6 @@
 """Map and time-series context for the operator UI."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 from statistics import median
 from typing import Annotated, Any
 
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.priorities import _ranking
 from app.config import get_settings
+from app.context_data import weather
 from app.db import get_session
 from app.ingest.service import get_state
 from app.intelligence.policy import DEFAULT_POLICY
@@ -18,13 +19,18 @@ from app.models import (
     Case,
     CaseEvent,
     CitizenReport,
+    Crew,
     CriticalSite,
     Dma,
     DmaBoundary,
     DmaMetric,
     IngestBatch,
     IngestRejection,
+    Landmark,
+    PressureEvent,
     RankingSnapshot,
+    SensorFeedStatus,
+    WorkOrder,
 )
 
 router = APIRouter(tags=["context"])
@@ -103,6 +109,8 @@ def timeseries(dma_id: str, db: Db) -> dict[str, Any]:
         "dma_id": dma_id,
         "as_of": as_of,
         "baseline": baseline,
+        "weather": weather.series(rows[0].ts.date(), rows[-1].ts.date()) if rows else [],
+        "weather_source": weather.SOURCE,
         "points": [
             {
                 "ts": r.ts,
@@ -244,4 +252,63 @@ def overview(db: Db) -> dict[str, Any]:
             ],
         },
         "scoring_ms": ranking.get("timings_ms", {}),
+    }
+
+
+@router.get("/dmas/{dma_id}/context")
+def dma_context(dma_id: str, db: Db) -> dict[str, Any]:
+    """What surrounds a DMA: its asset graph and the weather on its latest reading.
+
+    Both are context for the operator. Neither feeds a role, fusion or the rank.
+    """
+    dma = db.get(Dma, dma_id)
+    if dma is None:
+        raise HTTPException(404, {"code": "not_found", "message": f"No DMA '{dma_id}'."})
+    ranking = _ranking(db)
+    items = {i["dma_id"]: i for i in ranking["items"]}
+
+    def node(kind: str, node_id: str, label: str, **extra: Any) -> dict[str, Any]:
+        return {"id": f"{kind}:{node_id}", "kind": kind, "label": label, **extra}
+
+    nodes: list[dict[str, Any]] = []
+    for s in db.scalars(select(SensorFeedStatus).where(SensorFeedStatus.dma_id == dma_id)):
+        nodes.append(node("sensor", s.sensor_id, s.sensor_id, status=s.feed_status))
+    for site in db.scalars(select(CriticalSite).where(CriticalSite.dma_id == dma_id)):
+        nodes.append(node("site", site.site_id, site.name, status=site.site_type))
+    for w in db.scalars(select(WorkOrder).where(WorkOrder.dma_id == dma_id)):
+        nodes.append(node("work_order", w.wo_id, w.wo_id, status=w.status, detail=w.type))
+    for e in db.scalars(select(PressureEvent).where(PressureEvent.dma_id == dma_id)):
+        nodes.append(node("pressure_event", e.event_id, e.event_id, status=e.severity))
+    for crew in db.scalars(select(Crew).where(Crew.base_zone_code == dma.zone_code)):
+        nodes.append(node("crew", crew.crew_id, crew.crew_name, status=crew.status))
+    for mark in db.scalars(select(Landmark).where(Landmark.dma_id == dma_id)):
+        nodes.append(node("landmark", mark.landmark_id, mark.landmark))
+    # The data pack has no parent links between DMAs, so "neighbour" means same zone code.
+    neighbours = db.scalars(select(Dma).where(Dma.zone_code == dma.zone_code, Dma.dma_id != dma_id))
+    unusual_neighbours = []
+    for other in neighbours:
+        assessment = items.get(other.dma_id, {}).get("assessment")
+        nodes.append(node("neighbour", other.dma_id, other.name, status=assessment or "unknown"))
+        if assessment and assessment != "normal":
+            unusual_neighbours.append(other.dma_id)
+
+    observed = items.get(dma_id, {}).get("role_details", {}).get("temporal", {}).get("observed_at")
+    day = date.fromisoformat(str(observed)[:10]) if observed else None
+    mine = items.get(dma_id, {}).get("assessment")
+    hint = None
+    if unusual_neighbours and mine and mine != "normal":
+        hint = (
+            f"{', '.join(unusual_neighbours)} in the same zone also shows an unusual pattern. "
+            "A shared cause such as a boundary valve or a zone-wide supply change is worth checking."
+        )
+    return {
+        "dma_id": dma_id,
+        "zone_code": dma.zone_code,
+        "graph": {
+            "center": {"id": f"dma:{dma_id}", "kind": "dma", "label": dma.name},
+            "nodes": nodes,
+            "note": "Neighbours are DMAs with the same zone code; the data pack gives no pipe links.",
+        },
+        "neighbour_hint": hint,
+        "weather": weather.context_for(day) if day else None,
     }

@@ -228,3 +228,32 @@ def test_overview_summary_for_the_dashboard(db, loaded, in_process, api):
     }
     assert body["reports"]["by_channel"] == {"app": 1, "social": 2}
     assert body["reports"]["by_dma"] == [{"dma_id": "DMA-GUL-014", "raw": 3, "distinct": 1}]
+
+
+def test_asset_graph_and_weather_are_context_only(db, loaded, in_process, api):
+    before = api.get("/api/v1/priorities").json()["items"]
+    body = api.get("/api/v1/dmas/DMA-GUL-014/context").json()
+    kinds = {}
+    for node in body["graph"]["nodes"]:
+        kinds.setdefault(node["kind"], []).append(node["label"])
+    assert kinds["sensor"] == ["SNS-GUL-14A"]
+    assert sorted(kinds["site"]) == ["Beribadh Govt Primary School", "Mohammadpur Community Clinic"]
+    assert kinds["work_order"] == ["WO-8831"] and kinds["pressure_event"] == ["PE-4401"]
+    assert sorted(kinds["crew"]) == ["Night Acoustic Crew 1", "Night Repair Crew 1"]
+    assert "neighbour" not in kinds  # no other DMA shares zone GUL
+    weather = body["weather"]
+    assert weather["date"] == "2025-12-01" and weather["context_only"] is True
+    assert "Open-Meteo" in weather["source"] and weather["temp_max_c"] is not None
+
+    mirpur = api.get("/api/v1/dmas/DMA-MDP-007/context").json()
+    neighbours = [n for n in mirpur["graph"]["nodes"] if n["kind"] == "neighbour"]
+    assert [(n["label"], n["status"]) for n in neighbours] == [("Mirpur-12 Pallabi", "normal")]
+    assert (
+        mirpur["neighbour_hint"] is None
+    )  # the neighbour is quiet, so there is nothing to hint at
+
+    series = api.get("/api/v1/dmas/DMA-GUL-014/timeseries").json()
+    assert len(series["weather"]) == 32 and series["weather"][-1]["date"] == "2025-12-01"
+    assert api.get("/api/v1/dmas/DMA-NOPE-000/context").status_code == 404
+    # Reading context changes nothing in the queue.
+    assert api.get("/api/v1/priorities").json()["items"] == before
