@@ -4,15 +4,28 @@ from datetime import timedelta
 from statistics import median
 from typing import Annotated, Any
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.priorities import _ranking
+from app.config import get_settings
 from app.db import get_session
 from app.ingest.service import get_state
 from app.intelligence.policy import DEFAULT_POLICY
-from app.models import CriticalSite, Dma, DmaBoundary, DmaMetric
+from app.models import (
+    Case,
+    CaseEvent,
+    CitizenReport,
+    CriticalSite,
+    Dma,
+    DmaBoundary,
+    DmaMetric,
+    IngestBatch,
+    IngestRejection,
+    RankingSnapshot,
+)
 
 router = APIRouter(tags=["context"])
 Db = Annotated[Session, Depends(get_session)]
@@ -106,4 +119,129 @@ def timeseries(dma_id: str, db: Db) -> dict[str, Any]:
             }
             for r in rows
         ],
+    }
+
+
+def _firing_alerts() -> dict[str, Any]:
+    """Alerts from Prometheus, fetched server-side so the browser never talks to it directly.
+    If Prometheus cannot be reached the page says so instead of showing an empty, calm list."""
+    try:
+        reply = httpx.get(f"{get_settings().prometheus_url}/api/v1/alerts", timeout=1.5)
+        reply.raise_for_status()
+        alerts = reply.json()["data"]["alerts"]
+    except (httpx.HTTPError, KeyError, ValueError):
+        return {"available": False, "items": []}
+    order = {"critical": 0, "warning": 1, "info": 2}
+    items = [
+        {
+            "name": a["labels"].get("alertname", "alert"),
+            "severity": a["labels"].get("severity", "info"),
+            "state": a.get("state", "firing"),
+            "summary": a.get("annotations", {}).get("summary", ""),
+            "since": a.get("activeAt"),
+        }
+        for a in alerts
+    ]
+    items.sort(key=lambda a: (order.get(a["severity"], 3), a["name"]))
+    return {"available": True, "items": items}
+
+
+@router.get("/overview")
+def overview(db: Db) -> dict[str, Any]:
+    """Everything the Overview dashboard needs in one call: trends across stored rankings,
+    firing alerts, case and ingest activity, and report channels."""
+    ranking = _ranking(db)
+    as_of = get_state(db).as_of
+
+    snapshots = list(
+        db.scalars(select(RankingSnapshot).order_by(RankingSnapshot.id.desc()).limit(20))
+    )[::-1]
+    trend = []
+    for snap in snapshots:
+        items = snap.payload["items"]
+        trend.append(
+            {
+                "snapshot_id": snap.id,
+                "generated_at": snap.created_at,
+                "trigger": snap.trigger,
+                "ranker": snap.ranker,
+                "high": sum(i["confidence_band"] == "high" for i in items),
+                "medium": sum(i["confidence_band"] == "medium" for i in items),
+                "low": sum(i["confidence_band"] == "low" for i in items),
+                "review": sum(bool(i["review_required"]) for i in items),
+                "degraded": sum(bool(i["degraded"]) for i in items),
+                "unusual": sum(i["assessment"] != "normal" for i in items),
+                "top_priority": max((i["priority_score"] for i in items), default=0),
+            }
+        )
+
+    case_counts = dict(db.execute(select(Case.status, func.count()).group_by(Case.status)).all())
+    events = db.execute(
+        select(CaseEvent, Case.case_ref, Case.dma_id)
+        .join(Case, Case.id == CaseEvent.case_id)
+        .order_by(CaseEvent.id.desc())
+        .limit(8)
+    ).all()
+    batches = db.scalars(select(IngestBatch).order_by(IngestBatch.id.desc()).limit(8)).all()
+    reasons = db.execute(
+        select(func.unnest(IngestRejection.reasons).label("reason"), func.count())
+        .group_by("reason")
+        .order_by(func.count().desc())
+    ).all()
+    channels: dict[str, int] = {}
+    if as_of is not None:
+        channels = dict(
+            db.execute(
+                select(CitizenReport.channel, func.count())
+                .where(CitizenReport.ts > as_of - timedelta(hours=24), CitizenReport.ts <= as_of)
+                .group_by(CitizenReport.channel)
+            ).all()
+        )
+
+    return {
+        "as_of": ranking["as_of"],
+        "trend": trend,
+        "alerts": _firing_alerts(),
+        "cases": {
+            "by_status": case_counts,
+            "recent": [
+                {
+                    "case_ref": ref,
+                    "dma_id": dma_id,
+                    "event_type": e.event_type,
+                    "to_status": e.to_status,
+                    "actor_role": e.actor_role,
+                    "recorded_at": e.recorded_at,
+                }
+                for e, ref, dma_id in events
+            ],
+        },
+        "ingest": {
+            "recent": [
+                {
+                    "batch_id": b.id,
+                    "entity": b.entity,
+                    "source": b.source,
+                    "accepted": b.accepted,
+                    "rejected": b.rejected,
+                    "skipped_duplicate": b.skipped_duplicate,
+                    "created_at": b.created_at,
+                }
+                for b in batches
+            ],
+            "rejections_by_reason": [{"reason": r, "count": n} for r, n in reasons],
+        },
+        "reports": {
+            "by_channel": channels,
+            "by_dma": [
+                {
+                    "dma_id": i["dma_id"],
+                    "raw": i["role_details"].get("citizen", {}).get("raw_count") or 0,
+                    "distinct": i["role_details"].get("citizen", {}).get("distinct_signals") or 0,
+                }
+                for i in ranking["items"]
+                if (i["role_details"].get("citizen", {}).get("raw_count") or 0) > 0
+            ],
+        },
+        "scoring_ms": ranking.get("timings_ms", {}),
     }

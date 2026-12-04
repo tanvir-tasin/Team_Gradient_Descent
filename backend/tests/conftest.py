@@ -5,6 +5,7 @@ os.environ.setdefault("POSTGRES_HOST", "127.0.0.1")
 os.environ.setdefault("POSTGRES_PORT", "1")
 os.environ.setdefault("DB_CONNECT_TIMEOUT_S", "1")
 os.environ.setdefault("INTELLIGENCE_URL", "http://127.0.0.1:1")
+os.environ.setdefault("PROMETHEUS_URL", "http://127.0.0.1:1")
 os.environ.setdefault(
     "DATA_PACK_DIR", os.path.join(os.path.dirname(__file__), "..", "..", "Data_Pack")
 )

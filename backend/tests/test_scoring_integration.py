@@ -192,3 +192,39 @@ def test_map_and_timeseries_for_the_ui(db, loaded, in_process, api):
     )
     assert series["baseline"]["days"] == 28 and 18.0 < series["baseline"]["night_flow_kl_h"] < 18.4
     assert api.get("/api/v1/dmas/DMA-NOPE-000/timeseries").status_code == 404
+
+
+def test_overview_summary_for_the_dashboard(db, loaded, in_process, api):
+    from app.cases.service import seed_demo_case
+
+    seed_demo_case(db)
+    db.commit()
+    api.get("/api/v1/priorities")
+    payload = (get_settings().data_pack_dir / "samples" / "invalid_ingest.csv").read_bytes()
+    api.post(
+        "/api/v1/ingest/dma_metrics", files={"file": ("invalid_ingest.csv", payload, "text/csv")}
+    )
+
+    body = api.get("/api/v1/overview").json()
+    latest = body["trend"][-1]
+    assert (
+        latest["high"],
+        latest["medium"],
+        latest["low"],
+        latest["review"],
+        latest["unusual"],
+    ) == (3, 5, 0, 0, 2)
+    assert latest["top_priority"] == 78.7
+    assert body["alerts"] == {
+        "available": False,
+        "items": [],
+    }  # no Prometheus in tests: said plainly
+    assert body["cases"]["by_status"] == {"assigned": 1}
+    assert [e["event_type"] for e in body["cases"]["recent"]] == ["assign", "created"]
+    assert body["ingest"]["recent"][0]["rejected"] == 6
+    assert {r["reason"] for r in body["ingest"]["rejections_by_reason"]} >= {
+        "format:ts",
+        "required:dma_id",
+    }
+    assert body["reports"]["by_channel"] == {"app": 1, "social": 2}
+    assert body["reports"]["by_dma"] == [{"dma_id": "DMA-GUL-014", "raw": 3, "distinct": 1}]

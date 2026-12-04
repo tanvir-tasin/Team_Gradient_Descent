@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     intelligence_url: str = "http://intelligence:8001"
     intelligence_mode: Literal["service", "inprocess"] = "service"
     intelligence_timeout_s: float = 3.0
+    prometheus_url: str = "http://prometheus:9090"
 
     demo_mode: bool = False
 
