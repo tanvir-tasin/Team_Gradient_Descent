@@ -1,0 +1,45 @@
+from fastapi.testclient import TestClient
+
+from app.api.health import expected_schema_revision
+from app.intelligence.service import app as intelligence_app
+from app.main import app as api_app
+
+
+def test_api_liveness_and_headers():
+    with TestClient(api_app) as client:
+        reply = client.get("/healthz", headers={"X-Request-ID": "abc-123"})
+    assert reply.status_code == 200
+    assert reply.json()["status"] == "ok"
+    assert reply.headers["X-Request-ID"] == "abc-123"
+    assert reply.headers["X-Content-Type-Options"] == "nosniff"
+
+
+def test_unsafe_request_id_is_replaced():
+    with TestClient(api_app) as client:
+        reply = client.get("/healthz", headers={"X-Request-ID": "bad id\twith spaces"})
+    assert reply.headers["X-Request-ID"] != "bad id\twith spaces"
+
+
+def test_readiness_fails_closed_without_database():
+    with TestClient(api_app) as client:
+        reply = client.get("/readyz")
+    assert reply.status_code == 503
+    assert reply.json()["database"]["status"] == "down"
+
+
+def test_health_reports_each_component():
+    with TestClient(api_app) as client:
+        body = client.get("/health").json()
+    assert body["status"] == "down"
+    assert set(body["components"]) == {"database", "intelligence"}
+    assert body["policy_version"]
+
+
+def test_intelligence_liveness_and_metrics():
+    with TestClient(intelligence_app) as client:
+        assert client.get("/healthz").json()["service"] == "intelligence"
+        assert "http_request" in client.get("/metrics").text
+
+
+def test_migrations_have_a_single_head():
+    assert expected_schema_revision() == "0001"
