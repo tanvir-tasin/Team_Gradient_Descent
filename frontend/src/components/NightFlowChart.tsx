@@ -22,10 +22,10 @@ export function NightFlowChart({ dmaId }: { dmaId: string }) {
     <figure>
       <div className="h-52 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+          <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="date" tick={{ fontSize: 12 }} interval="preserveStartEnd" minTickGap={32} />
-            <YAxis tick={{ fontSize: 12 }} domain={['auto', 'auto']} width={48} />
+            <YAxis tick={{ fontSize: 12 }} domain={['auto', 'auto']} width={44} tickFormatter={(value: number) => String(Number(value.toFixed(2)))} />
             <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} />
             {data.baseline && (
               <ReferenceLine
