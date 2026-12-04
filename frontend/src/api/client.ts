@@ -91,3 +91,10 @@ export async function download(path: string, filename: string) {
   link.click()
   URL.revokeObjectURL(url)
 }
+
+/** Upload one data file for an entity. The server validates every row and reports rejections. */
+export function upload<T>(path: string, file: File) {
+  const body = new FormData()
+  body.append('file', file)
+  return api<T>(path, { method: 'POST', body })
+}

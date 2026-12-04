@@ -18,6 +18,17 @@ const ASSESSMENT: Record<string, string> = {
   normal: 'No unusual pattern',
 }
 
+const PATTERN: Record<string, string> = {
+  night_flow_drift: 'Night-flow drift',
+  night_flow_step: 'Night-flow step',
+  apparent_loss_widening: 'Apparent loss widening',
+  pressure_stress: 'Pressure event',
+  aged_work_order: 'Long-open work order',
+  report_cluster: 'Report cluster',
+  amplified_report_burst: 'Amplified reports',
+}
+export const patternLabel = (code: string) => PATTERN[code]
+
 const NEXT_STEP: Record<string, string> = {
   acoustic_survey: 'Acoustic survey, verify before any excavation',
   field_verification: 'Verify on site first; no excavation',

@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useAddNote, useCaseAction, useCreateCase, useCrewPlan } from '@/api/hooks'
 import type { Case } from '@/api/types'
 import { ACTION, FALSE_POSITIVE_REASONS } from '@/lib/labels'
-import { ErrorNote } from '@/components/bits'
+import { ErrorNote, Segmented } from '@/components/bits'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -50,6 +50,7 @@ export function CaseActions({ record, reviewRequired = false }: { record: Case; 
   const [crew, setCrew] = useState('')
   const [reason, setReason] = useState('')
   const [adding, setAdding] = useState(false)
+  const [kind, setKind] = useState<'note' | 'field_update' | 'signal_validation'>('note')
   const act = useCaseAction(record.id)
   const addNote = useAddNote(record.id)
   const spec = action ? ACTION[action] : null
@@ -66,7 +67,7 @@ export function CaseActions({ record, reviewRequired = false }: { record: Case; 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (adding) {
-      addNote.mutate({ note, kind: 'note' }, { onSuccess: close })
+      addNote.mutate({ note, kind }, { onSuccess: close })
       return
     }
     if (!action) return
@@ -116,6 +117,18 @@ export function CaseActions({ record, reviewRequired = false }: { record: Case; 
                 Recorded in the audit trail under your name.
               </DialogDescription>
             </DialogHeader>
+            {adding && (
+              <Segmented
+                label="Kind of note"
+                value={kind}
+                onChange={setKind}
+                options={[
+                  { value: 'note', label: 'Note' },
+                  { value: 'field_update', label: 'Field update' },
+                  { value: 'signal_validation', label: 'Signal check' },
+                ]}
+              />
+            )}
             {spec?.needsCrew && <CrewSelect value={crew} onChange={setCrew} />}
             {spec?.needsReason && (
               <div className="space-y-1.5">

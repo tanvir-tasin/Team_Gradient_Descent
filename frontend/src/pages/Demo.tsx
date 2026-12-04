@@ -3,7 +3,7 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useFaults, useReplay, useReset, useScenarios, useSetFaults } from '@/api/hooks'
+import { useFaults, useReplay, useReset, useRunInvalidIngest, useScenarios, useSetFaults } from '@/api/hooks'
 import { humanise } from '@/lib/labels'
 import { ErrorNote, Notice } from '@/components/bits'
 import { Button } from '@/components/ui/button'
@@ -19,6 +19,7 @@ const ROLES = [
 ] as const
 const SECTIONS = [
   ['scenarios', 'Scenario replay'],
+  ['ingest', 'Invalid ingest'],
   ['faults', 'Fault switches'],
   ['reset', 'Reset'],
 ] as const
@@ -29,6 +30,7 @@ export function Demo() {
   const replay = useReplay()
   const reset = useReset()
   const setFaults = useSetFaults()
+  const invalid = useRunInvalidIngest()
   const [confirming, setConfirming] = useState(false)
   const [done, setDone] = useState<string | null>(null)
   const current = faults.data ?? { disabled_roles: [], force_fallback: false }
@@ -95,6 +97,21 @@ export function Demo() {
                 </Button>
               </li>
             </ul>
+          </section>
+
+          <section id="ingest" className="scroll-mt-20 space-y-3">
+            <h2 className="text-base font-semibold">Invalid ingest</h2>
+            <div className="surface flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <p className="min-w-0 flex-1 basis-64 text-sm">
+                Load the organizers' six bad rows.{' '}
+                <Link to="/data" className="link-draw font-medium text-primary">
+                  See the rejection log
+                </Link>
+              </p>
+              <Button variant="outline" size="sm" disabled={invalid.isPending} onClick={() => invalid.mutate()}>
+                Run invalid ingest
+              </Button>
+            </div>
           </section>
 
           <section id="faults" className="scroll-mt-20 space-y-3">

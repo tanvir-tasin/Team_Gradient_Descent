@@ -119,6 +119,17 @@ export function AppShell() {
       <main key={section} className="page enter flex-1 px-3 py-4 md:px-6 md:py-6">
         <Outlet />
       </main>
+
+      {queue.data && (
+        <footer className="w-full border-t bg-card/70 px-3 py-2 text-xs text-muted-foreground md:px-6">
+          <div className="page flex flex-wrap gap-x-4 gap-y-1">
+            <span>Data as of {localTime(queue.data.as_of)}</span>
+            <span>Policy v{queue.data.policy_version}</span>
+            <span>Ranker: {queue.data.ranker}</span>
+            <span>Ingest: {queue.data.global_ingest_status}</span>
+          </div>
+        </footer>
+      )}
     </div>
   )
 }

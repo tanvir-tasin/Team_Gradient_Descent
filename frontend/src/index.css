@@ -22,27 +22,32 @@
   --m-slide: 240ms;
 
   --radius: 0.75rem;
-  /* 60: cool neutral surfaces. 30: ink and hairlines. 10: one deep-water accent. */
-  --background: oklch(0.975 0.006 235);
-  --foreground: oklch(0.2 0.03 245);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.03 245);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.03 245);
-  --primary: oklch(0.44 0.11 238);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.955 0.008 235);
-  --secondary-foreground: oklch(0.28 0.03 245);
-  --muted: oklch(0.955 0.008 235);
-  --muted-foreground: oklch(0.47 0.025 245);
-  --accent: oklch(0.94 0.03 225);
-  --accent-foreground: oklch(0.3 0.08 240);
-  --destructive: oklch(0.52 0.2 27);
-  --border: oklch(0.905 0.01 235);
-  --input: oklch(0.86 0.012 235);
-  --ring: oklch(0.6 0.12 232);
-  --ink: oklch(0.21 0.045 245); /* the dark brand surface */
-  --ink-soft: oklch(0.29 0.05 242);
+  /* The team palette, used flat: cream ground, white cards, mint for quiet emphasis,
+     sky blue for secondary marks, deep blue for the action and the active state. */
+  --deep: #3368a0;
+  --sky: #66a3bf;
+  --mint: #c8dfdb;
+  --cream: #f2efe7;
+  --background: var(--cream);
+  --foreground: #1d3b5c;
+  --card: #ffffff;
+  --card-foreground: #1d3b5c;
+  --popover: #ffffff;
+  --popover-foreground: #1d3b5c;
+  --primary: var(--deep);
+  --primary-foreground: #ffffff;
+  --secondary: #e9eeea;
+  --secondary-foreground: #1d3b5c;
+  --muted: #edf1ec;
+  --muted-foreground: #4b6785;
+  --accent: var(--mint);
+  --accent-foreground: #1d3b5c;
+  --destructive: #b3261e;
+  --border: #d9e4df;
+  --input: #b7d2cd;
+  --ring: var(--sky);
+  --ink: var(--deep);
+  --ink-soft: #2a5786;
 
   /* Status colours carry meaning and always appear with a word or a number, never alone. */
   --ok: oklch(0.5 0.12 160);
@@ -52,8 +57,8 @@
   --risk: oklch(0.52 0.19 27);
   --risk-soft: oklch(0.955 0.03 27);
 
-  --shadow-card: 0 1px 2px oklch(0.2 0.03 245 / 0.05), 0 8px 24px -12px oklch(0.2 0.03 245 / 0.12);
-  --shadow-lift: 0 2px 4px oklch(0.2 0.03 245 / 0.06), 0 16px 32px -16px oklch(0.2 0.03 245 / 0.22);
+  --shadow-card: 0 1px 2px rgb(29 59 92 / 0.05), 0 8px 24px -14px rgb(29 59 92 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(29 59 92 / 0.06), 0 16px 32px -16px rgb(29 59 92 / 0.28);
 }
 
 @theme inline {
@@ -76,6 +81,10 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ink: var(--ink);
+  --color-deep: var(--deep);
+  --color-sky: var(--sky);
+  --color-mint: var(--mint);
+  --color-cream: var(--cream);
   --color-ink-soft: var(--ink-soft);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
@@ -108,9 +117,6 @@
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
-    /* A quiet wash behind the app: flat enough to stay out of the way. */
-    background-image: radial-gradient(60rem 30rem at 85% -10%, oklch(0.93 0.035 225 / 0.7), transparent 70%);
-    background-attachment: fixed;
   }
   :lang(bn) {
     line-height: 1.8; /* Bangla marks need the room */
@@ -218,7 +224,7 @@
   animation: shake-x 320ms var(--ease);
 }
 .skeleton {
-  background: linear-gradient(90deg, var(--muted) 25%, oklch(0.98 0.004 235) 37%, var(--muted) 63%);
+  background: linear-gradient(90deg, var(--muted) 25%, #f8faf7 37%, var(--muted) 63%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
   border-radius: var(--radius-md);

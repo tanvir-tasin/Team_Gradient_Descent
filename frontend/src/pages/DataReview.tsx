@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { useRejections, useReviewReports } from '@/api/hooks'
+import { useAuth } from '@/auth/AuthContext'
+import { UploadData } from '@/components/UploadData'
 import { humanise, localTime } from '@/lib/labels'
 import { Empty, ErrorNote, Pager, Segmented } from '@/components/bits'
 import { Input } from '@/components/ui/input'
@@ -11,6 +13,7 @@ const PAGE_SIZE = 10
 type Kind = 'rejections' | 'reports'
 
 export function DataReview() {
+  const { can } = useAuth()
   const [kind, setKind] = useState<Kind>('rejections')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -38,11 +41,14 @@ export function DataReview() {
 
   return (
     <div className="space-y-4">
-      <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
         <h1 className="text-2xl font-semibold tracking-tight">Data review</h1>
         <p className="text-sm text-muted-foreground">
           Rejected rows and reports that could not be placed in one DMA.
         </p>
+        </div>
+        {can('coordinator', 'analyst') && <UploadData />}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative min-w-0 flex-1 basis-56 md:max-w-xs">

@@ -4,8 +4,8 @@
 
 import { lazy, Suspense, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ChevronRight, List, Map as MapIcon, Search } from 'lucide-react'
-import { useQueue } from '@/api/hooks'
+import { ChevronRight, List, Map as MapIcon, Search, Users } from 'lucide-react'
+import { useCrewPlan, useQueue } from '@/api/hooks'
 import type { QueueItem } from '@/api/types'
 import { assessmentLabel } from '@/lib/labels'
 import { useIsNarrow } from '@/lib/useIsNarrow'
@@ -19,8 +19,52 @@ import { cn } from '@/lib/utils'
 // Leaflet is loaded only when the Map view is opened.
 const MapView = lazy(() => import('@/components/MapView').then((m) => ({ default: m.MapView })))
 
+// The four ranking factors, each against its own maximum. Shown on every row so the reason
+// for a rank is visible without opening the card.
+const FACTORS = [
+  ['F', 'Flow readings', 'temporal', 3],
+  ['P', 'Pressure and work orders', 'hydraulic', 1.5],
+  ['R', 'Citizen reports', 'citizen', 1.5],
+  ['I', 'Impact', 'impact_score', 1],
+] as const
+
+function Factors({ item }: { item: QueueItem }) {
+  if (item.factor_breakdown.fallback) return null
+  return (
+    <span className="mt-1.5 flex gap-2.5" aria-label="Ranking factors">
+      {FACTORS.map(([letter, name, key, max]) => {
+        const value = Math.max(0, item.factor_breakdown[key] ?? 0)
+        return (
+          <span key={key} className="flex flex-1 items-center gap-1" title={`${name}: ${(item.factor_breakdown[key] ?? 0).toFixed(2)}`}>
+            <span className="text-[11px] font-medium text-muted-foreground">{letter}</span>
+            <span className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+              <span className="bar-grow block h-full rounded-full bg-sky transition-[width] duration-500 ease-enter" style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
+            </span>
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
+function CrewChip() {
+  const { data } = useCrewPlan()
+  if (!data) return null
+  const names = data.available_crews.map((c) => c.crew_name).join(', ') || 'none'
+  const away = data.unavailable_crews.map((c) => `${c.crew_name} (${c.reason.replace('_', ' ')})`).join(', ')
+  return (
+    <span
+      className="inline-flex min-h-9 items-center gap-1.5 rounded-full border bg-card px-3 text-sm shadow-card"
+      title={`On shift: ${names}. Unavailable: ${away || 'none'}.`}
+    >
+      <Users className="size-4 text-primary" aria-hidden />
+      <span className="font-medium tabular-nums">{data.free_slots}</span>
+      <span className="text-muted-foreground">crew {data.free_slots === 1 ? 'slot' : 'slots'} free</span>
+    </span>
+  )
+}
+
 const RANK_TONE = { high: 'bg-ok-soft text-ok', medium: 'bg-warn-soft text-warn', low: 'bg-risk-soft text-risk' } as const
-const METER_TONE = { high: 'bg-ok', medium: 'bg-warn', low: 'bg-risk' } as const
 
 function Row({ item, selected, onSelect }: { item: QueueItem; selected: boolean; onSelect: () => void }) {
   const quiet = item.assessment === 'normal'
@@ -39,7 +83,7 @@ function Row({ item, selected, onSelect }: { item: QueueItem; selected: boolean;
       <span
         className={cn(
           'grid size-8 shrink-0 place-items-center rounded-lg text-sm font-semibold tabular-nums transition-transform duration-150 ease-ui group-hover:scale-105',
-          quiet ? 'bg-muted text-muted-foreground' : RANK_TONE[item.confidence_band],
+          quiet ? 'bg-mint/60 text-foreground' : RANK_TONE[item.confidence_band],
         )}
       >
         {item.rank}
@@ -50,13 +94,7 @@ function Row({ item, selected, onSelect }: { item: QueueItem; selected: boolean;
           <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{item.priority_score.toFixed(1)}</span>
         </span>
         <span className="block truncate text-sm text-muted-foreground">{assessmentLabel(item.assessment)}</span>
-        {/* Priority at a glance: the bar's length is the score out of 100. */}
-        <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-          <span
-            className={cn('bar-grow block h-full rounded-full transition-[width] duration-500 ease-enter', quiet ? 'bg-input' : METER_TONE[item.confidence_band])}
-            style={{ width: `${Math.max(3, item.priority_score)}%` }}
-          />
-        </span>
+        <Factors item={item} />
         {(item.review_required || item.degraded || item.case) && (
           <span className="mt-1.5 flex flex-wrap gap-1">
             {item.review_required ? <ReviewBadge /> : item.degraded ? <DegradedBadge /> : null}
@@ -138,7 +176,8 @@ export function Queue() {
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <Switch checked={reviewOnly} onCheckedChange={setReviewOnly} /> Review only
         </label>
-        <div className="ml-auto">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <CrewChip />
           <Segmented
             label="View"
             value={view}
@@ -162,6 +201,13 @@ export function Queue() {
               </Suspense>
             ) : (
               <div onKeyDown={onListKey} aria-label="Ranked DMAs" role="group" className="surface overflow-hidden">
+                <p className="flex flex-wrap gap-x-3 border-b bg-muted/50 px-3 py-1.5 text-[11px] text-muted-foreground">
+                  <span className="font-medium">Factors</span>
+                  <span>F flow</span>
+                  <span>P pressure</span>
+                  <span>R reports</span>
+                  <span>I impact</span>
+                </p>
                 {isLoading && Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="m-3 h-12" />)}
                 {items.map((item) => (
                   <Row key={item.dma_id} item={item} selected={item.dma_id === selected} onSelect={() => select(item.dma_id)} />

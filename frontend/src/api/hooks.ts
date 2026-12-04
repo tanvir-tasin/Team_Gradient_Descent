@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { statusLabel } from '@/lib/labels'
-import { get, post } from './client'
+import { get, post, upload } from './client'
 import type {
   Case, CrewPlan, Faults, Health, MapData, Queue, QueueItemDetail, Meta, Rejection,
   ReviewReport, Scenario, Timeseries,
@@ -182,6 +182,34 @@ export function useSetFaults() {
       if (context?.before) client.setQueryData(['faults'], context.before)
       toast.error(error.message)
     },
+    onSettled: () => client.invalidateQueries(),
+  })
+}
+
+export interface IngestResult {
+  entity: string
+  received: number
+  accepted: number
+  skipped_duplicate: number
+  rejected: number
+}
+
+export function useRunInvalidIngest() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => post<IngestResult>(`${V1}/admin/run-invalid-ingest`),
+    onSuccess: (result) => toast.success(`${result.rejected} of ${result.received} rows rejected and logged`),
+    onError: (error) => toast.error(error.message),
+    onSettled: () => client.invalidateQueries(),
+  })
+}
+
+export function useUpload() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ entity, file }: { entity: string; file: File }) => upload<IngestResult>(`${V1}/ingest/${entity}`, file),
+    onSuccess: (result) =>
+      toast.success(`${result.accepted} accepted · ${result.rejected} rejected · ${result.skipped_duplicate} already loaded`),
     onSettled: () => client.invalidateQueries(),
   })
 }

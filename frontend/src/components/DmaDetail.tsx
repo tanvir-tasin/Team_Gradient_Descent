@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
 import { useCase, useItem } from '@/api/hooks'
 import type { QueueItemDetail } from '@/api/types'
-import { assessmentLabel, capLabel, caveatLabel, humanise, localTime, nextStepLabel, reviewLabel } from '@/lib/labels'
+import { assessmentLabel, capLabel, caveatLabel, humanise, localTime, nextStepLabel, patternLabel, reviewLabel } from '@/lib/labels'
 import { BandBadge, ConfidenceRing, DegradedBadge, Disclosure, Empty, ErrorNote, Field, Notice, ReviewBadge, Segmented, StatusBadge } from '@/components/bits'
 import { CaseActions, OpenCaseButton } from '@/components/CaseActions'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -30,6 +30,38 @@ function Bar({ label, value, max, tone = 'bg-primary', signed }: { label: string
         {value.toFixed(2)}
       </span>
     </div>
+  )
+}
+
+function reportsText(item: QueueItemDetail) {
+  const citizen = item.role_details.citizen as { raw_count?: number; distinct_signals?: number | null } | undefined
+  if (!citizen?.raw_count) return 'None'
+  return `${citizen.raw_count}${citizen.distinct_signals ? ` → ${citizen.distinct_signals} distinct` : ''}`
+}
+
+function sitesText(item: QueueItemDetail) {
+  const sites = (item.role_details.impact?.sites as { type: string; distance_m: number }[] | undefined) ?? []
+  return sites.length ? sites.map((site) => `${site.type} ${site.distance_m} m`).join(', ') : 'None'
+}
+
+function RankFactors({ item }: { item: QueueItemDetail }) {
+  const f = item.factor_breakdown
+  if (f.fallback) {
+    return (
+      <>
+        {Object.entries(f.fallback).map(([name, value]) => (
+          <Bar key={name} label={humanise(name)} value={value} max={1} />
+        ))}
+      </>
+    )
+  }
+  return (
+    <>
+      <Bar label="Flow readings" value={f.temporal ?? 0} max={3} signed />
+      <Bar label="Pressure, work orders" value={f.hydraulic ?? 0} max={3} signed />
+      <Bar label="Citizen reports" value={f.citizen ?? 0} max={3} signed />
+      <Bar label="Impact" value={f.impact_score ?? 0} max={1} tone="bg-warn" />
+    </>
   )
 }
 
@@ -82,15 +114,34 @@ function Decision({ item }: { item: QueueItemDetail }) {
           {conflict.summary}
         </Notice>
       ))}
+      {item.degraded && item.caveats.length > 0 && (
+        <Notice tone="warn">
+          {item.caveats.map(caveatLabel).join(' · ')}
+          {item.frozen_since && <> · scores held since {localTime(item.frozen_since)}</>}
+        </Notice>
+      )}
 
       <div>
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Next step</p>
         <p className="mt-0.5 text-base font-medium">{nextStepLabel(item.next_step)}</p>
-        {item.suggested_crew && (
+        {item.suggested_crew ? (
           <p className="mt-0.5 text-sm text-muted-foreground">
             Suggested: {item.suggested_crew.crew_name} · slot {item.suggested_crew.slot}
           </p>
+        ) : (
+          item.crew_note && <p className="mt-0.5 text-sm text-muted-foreground">{item.crew_note}</p>
         )}
+      </div>
+
+      <dl className="grid grid-cols-3 gap-3 rounded-lg bg-muted/60 px-3 py-2.5">
+        <Field label="Loss band">{item.loss_band_kl_day[1] > 0 ? `${item.loss_band_kl_day[0]}–${item.loss_band_kl_day[1]} kL/day` : '—'}</Field>
+        <Field label="Reports (24 h)">{reportsText(item)}</Field>
+        <Field label="Critical sites">{sitesText(item)}</Field>
+      </dl>
+
+      <div className="space-y-1.5">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Why this rank</p>
+        <RankFactors item={item} />
       </div>
 
       <CasePanel item={item} />
@@ -124,39 +175,38 @@ function Decision({ item }: { item: QueueItemDetail }) {
   )
 }
 
+interface ReportGroup {
+  symptom: string
+  report_ids: string[]
+  channels: string[]
+  languages: string[]
+}
+
 function EvidenceTab({ item }: { item: QueueItemDetail }) {
-  const f = item.factor_breakdown
-  const citizen = item.role_details.citizen as { raw_count?: number; distinct_signals?: number | null } | undefined
-  const sites = (item.role_details.impact?.sites as { type: string; distance_m: number }[] | undefined) ?? []
+  const groups = (item.role_details.citizen?.groups as ReportGroup[] | undefined) ?? []
   return (
     <div className="space-y-4">
-      <dl className="grid grid-cols-3 gap-3">
-        <Field label="Loss band">
-          {item.loss_band_kl_day[1] > 0 ? `${item.loss_band_kl_day[0]}–${item.loss_band_kl_day[1]} kL/day` : '—'}
-        </Field>
-        <Field label="Reports (24 h)">
-          {citizen?.raw_count ? `${citizen.raw_count}${citizen.distinct_signals ? ` → ${citizen.distinct_signals} distinct` : ''}` : 'None'}
-        </Field>
-        <Field label="Critical sites">{sites.length ? sites.map((s) => s.type).join(', ') : 'None'}</Field>
-      </dl>
-
-      <div className="space-y-1.5">
-        <p className="text-xs text-muted-foreground">What moved the rank</p>
-        {f.fallback ? (
-          Object.entries(f.fallback).map(([name, value]) => <Bar key={name} label={humanise(name)} value={value} max={1} />)
-        ) : (
-          <>
-            <Bar label="Flow readings" value={f.temporal ?? 0} max={3} signed />
-            <Bar label="Pressure, work orders" value={f.hydraulic ?? 0} max={3} signed />
-            <Bar label="Citizen reports" value={f.citizen ?? 0} max={3} signed />
-            <Bar label="Impact" value={f.impact_score ?? 0} max={1} tone="bg-warn" />
-          </>
-        )}
-      </div>
-
       <Suspense fallback={<Skeleton className="h-52 w-full" />}>
         <NightFlowChart dmaId={item.dma_id} />
       </Suspense>
+
+      {groups.length > 0 && (
+        <Disclosure title={`Citizen reports (${groups.reduce((n, g) => n + g.report_ids.length, 0)} → ${groups.length} distinct)`}>
+          <ul className="space-y-2 text-sm">
+            {groups.map((group) => (
+              <li key={group.symptom + group.report_ids[0]} className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span>
+                  <span className="font-medium">{humanise(group.symptom)}</span>
+                  <span className="text-muted-foreground"> · {group.report_ids.length} {group.report_ids.length === 1 ? 'report' : 'reports'}</span>
+                </span>
+                <span className="text-muted-foreground">
+                  {group.channels.map(humanise).join(', ')} · {group.languages.join(', ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      )}
 
       {item.alternatives_considered.length > 0 && (
         <Disclosure title="Alternatives considered">
@@ -279,6 +329,11 @@ export function DmaDetail({ dmaId }: { dmaId: string }) {
             <BandBadge band={item.confidence_band} />
             {item.review_required && <ReviewBadge />}
             {item.degraded && <DegradedBadge />}
+            {item.patterns.filter(patternLabel).slice(0, 3).map((code) => (
+              <span key={code} className="rounded-full border bg-card px-2 py-0.5 text-xs text-muted-foreground">
+                {patternLabel(code)}
+              </span>
+            ))}
           </div>
         </div>
       </header>

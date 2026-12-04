@@ -8,7 +8,7 @@ import { assessmentLabel } from '@/lib/labels'
 
 // Leaflet needs literal colours. These match the status tokens in index.css.
 const BAND_COLOUR: Record<Band, string> = { high: '#1f7a4d', medium: '#9a6a00', low: '#b3261e' }
-const QUIET = '#64748b'
+const QUIET = '#4b6785'
 
 export function MapView({ selected, onSelect }: { selected?: string; onSelect: (dmaId: string) => void }) {
   const { data, isLoading, error, refetch } = useMapData(true)
@@ -97,7 +97,7 @@ export function MapView({ selected, onSelect }: { selected?: string; onSelect: (
           ['#1f7a4d', 'High confidence'],
           ['#9a6a00', 'Medium'],
           ['#b3261e', 'Low'],
-          ['#64748b', 'No unusual pattern'],
+          ['#4b6785', 'No unusual pattern'],
         ].map(([colour, label]) => (
           <li key={label} className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-full" style={{ background: colour }} aria-hidden /> {label}
