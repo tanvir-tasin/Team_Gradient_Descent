@@ -275,3 +275,62 @@ class RankingSnapshot(Base):
     trigger: Mapped[str] = mapped_column(String(32))
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+
+
+# ---- users and cases ---------------------------------------------------------------------
+
+
+class AppUser(Base):
+    __tablename__ = "app_user"
+
+    username: Mapped[str] = mapped_column(String(64), primary_key=True)
+    full_name: Mapped[str] = mapped_column(String(200))
+    role: Mapped[str] = mapped_column(String(32))  # coordinator | crew_lead | analyst | admin
+    password_hash: Mapped[str] = mapped_column(String(255))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Case(Base):
+    """A piece of investigation work that a person owns."""
+
+    __tablename__ = "case_file"  # "case" is an SQL reserved word
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    case_ref: Mapped[str | None] = mapped_column(String(16), unique=True)
+    dma_id: Mapped[str] = mapped_column(ForeignKey("dma.dma_id"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(32), index=True)
+    owner: Mapped[str] = mapped_column(String(64))  # the coordinator accountable for the case
+    assignee_role: Mapped[str | None] = mapped_column(String(64))  # who it was sent to
+    assigned_crew_id: Mapped[str | None] = mapped_column(String(32))
+    next_step: Mapped[str] = mapped_column(String(64))
+    work_order_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    snapshot_id: Mapped[int | None] = mapped_column(BigId)
+    opened_context: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    closure_reason: Mapped[str | None] = mapped_column(String(64))
+    version: Mapped[int] = mapped_column(Integer, default=1)  # optimistic locking
+    opened_as_of: Mapped[datetime | None] = mapped_column(TS)
+    created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now(), onupdate=func.now())
+
+
+class CaseEvent(Base):
+    """Append-only audit trail. Each event carries the hash of the one before it."""
+
+    __tablename__ = "case_event"
+    __table_args__ = (UniqueConstraint("case_id", "seq", name="case_event_case_seq_key"),)
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("case_file.id"), index=True)
+    seq: Mapped[int] = mapped_column(Integer)
+    event_type: Mapped[str] = mapped_column(String(48))
+    from_status: Mapped[str | None] = mapped_column(String(32))
+    to_status: Mapped[str | None] = mapped_column(String(32))
+    actor: Mapped[str] = mapped_column(String(64))
+    actor_role: Mapped[str] = mapped_column(String(32))
+    note: Mapped[str | None] = mapped_column(Text)
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    occurred_as_of: Mapped[datetime | None] = mapped_column(TS)  # replay clock
+    recorded_at: Mapped[datetime] = mapped_column(TS)  # wall clock
+    prev_hash: Mapped[str] = mapped_column(String(64))
+    hash: Mapped[str] = mapped_column(String(64))

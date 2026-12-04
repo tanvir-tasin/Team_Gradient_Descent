@@ -3,10 +3,13 @@
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.cases.service import OPEN_STATUSES
 from app.db import get_session
 from app.intelligence.policy import DEFAULT_POLICY
+from app.models import Case
 from app.scoring import service
 from app.scoring.builder import NoDataError
 
@@ -29,6 +32,22 @@ def _ranking(db: Session) -> dict[str, Any]:
         raise HTTPException(
             503, {"code": "no_data", "message": "No data has been ingested yet."}
         ) from exc
+
+
+def _open_cases(db: Session) -> dict[str, dict[str, Any]]:
+    """Ownership at a glance: the open case for each DMA, if there is one."""
+    return {
+        c.dma_id: {
+            "id": c.id,
+            "case_ref": c.case_ref,
+            "status": c.status,
+            "owner": c.owner,
+            "sent_to": c.assignee_role,
+            "assigned_crew_id": c.assigned_crew_id,
+            "next_step": c.next_step,
+        }
+        for c in db.scalars(select(Case).where(Case.status.in_(OPEN_STATUSES)))
+    }
 
 
 def _meta(ranking: dict[str, Any]) -> dict[str, Any]:
@@ -66,9 +85,13 @@ def _meta(ranking: dict[str, Any]) -> dict[str, Any]:
 def list_priorities(db: Db) -> dict[str, Any]:
     """The ranked queue with every ranking factor, confidence and review flag."""
     ranking = _ranking(db)
+    cases = _open_cases(db)
     return {
         **_meta(ranking),
-        "items": [{k: item.get(k) for k in _SUMMARY_FIELDS} for item in ranking["items"]],
+        "items": [
+            {**{k: item.get(k) for k in _SUMMARY_FIELDS}, "case": cases.get(item["dma_id"])}
+            for item in ranking["items"]
+        ],
     }
 
 
@@ -87,7 +110,7 @@ def get_priority(dma_id: str, db: Db) -> dict[str, Any]:
     ranking = _ranking(db)
     for item in ranking["items"]:
         if item["dma_id"] == dma_id:
-            return {**_meta(ranking), "item": item}
+            return {**_meta(ranking), "item": {**item, "case": _open_cases(db).get(dma_id)}}
     raise HTTPException(404, {"code": "not_found", "message": f"No DMA '{dma_id}' in the queue."})
 
 

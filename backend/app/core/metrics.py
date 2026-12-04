@@ -28,3 +28,7 @@ ROLE_STATUS = Gauge(
     "Worst status of a role in the last run: 1 ok, 0.5 degraded, 0 unavailable",
     ["role"],
 )
+CASE_TRANSITIONS = Counter(
+    "case_transitions_total", "Case status changes", ["from_status", "to_status"]
+)
+CASES_OPEN = Gauge("cases_by_status", "Cases in each status", ["status"])

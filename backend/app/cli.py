@@ -9,6 +9,8 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.auth.users import seed_users
+from app.cases.service import seed_demo_case
 from app.config import get_settings
 from app.core.logging_config import configure_logging
 from app.db import get_engine
@@ -28,6 +30,8 @@ def cmd_load_samples(args: argparse.Namespace) -> int:
             print("Baseline already loaded; nothing to do.")
             return 0
         summary = samples.load_samples(session)
+        case = seed_demo_case(session)
+        summary["seeded_case"] = case.case_ref if case else None
         session.commit()
     _print(summary)
     return 0
@@ -119,6 +123,14 @@ def cmd_export_generated(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_seed_users(_: argparse.Namespace) -> int:
+    with Session(get_engine()) as session:
+        seeded = seed_users(session)
+        session.commit()
+    print("Demo users ready: " + (", ".join(seeded) or "none (no passwords set)"))
+    return 0
+
+
 def cmd_replay(args: argparse.Namespace) -> int:
     from app.scenarios import engine
 
@@ -180,6 +192,9 @@ def main(argv: list[str] | None = None) -> int:
     export.add_argument("--out", required=True)
     export.set_defaults(func=cmd_export_generated)
 
+    sub.add_parser("seed-users", help="Create the demo users from the environment").set_defaults(
+        func=cmd_seed_users
+    )
     replay = sub.add_parser("replay", help="Replay scenarios, e.g. 'replay b c'")
     replay.add_argument("ids", nargs="+", metavar="ID", help="a, b, c, d or e")
     replay.add_argument("--no-reset", action="store_true", help="Stack on the current state")

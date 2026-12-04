@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.cases.service import seed_demo_case
 from app.config import get_settings
 from app.core.logging_config import get_logger
 from app.db import Base
@@ -140,14 +141,20 @@ def describe() -> list[dict[str, Any]]:
 
 def reset(session: Session) -> dict[str, Any]:
     """Wipe all operational data and reload the baseline from Data_Pack/samples."""
-    tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    # Sign-in accounts are not operational data and survive a reset.
+    tables = ", ".join(t.name for t in Base.metadata.sorted_tables if t.name != "app_user")
     session.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))  # noqa: S608 (table names from our own models)
     session.add(SystemState(id=1))
     session.flush()
     summary = samples.load_samples(session)
+    case = seed_demo_case(session)
     session.commit()
     log.info("scenario.reset", as_of=summary["as_of"])
-    return {"as_of": summary["as_of"], "generated_rows": summary["generated_rows"]}
+    return {
+        "as_of": summary["as_of"],
+        "generated_rows": summary["generated_rows"],
+        "seeded_case": case.case_ref if case else None,
+    }
 
 
 def _watch_rows(ranking: dict[str, Any], dma_ids: list[str]) -> list[dict[str, Any]]:

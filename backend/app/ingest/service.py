@@ -487,11 +487,17 @@ def apply_work_order_update(
             "work_order.updated", wo_id=order.wo_id, fields=sorted(changes), status=order.status
         )
     session.flush()
+    case_closed = None
+    if "status" in changes and order.status == "closed":
+        from app.cases.service import close_for_work_order  # imported here to avoid a cycle
+
+        case_closed = close_for_work_order(session, order, changes, source)
     return {
         "wo_id": order.wo_id,
         "status": order.status,
         "assignee_role": order.assignee_role,
         "changed": sorted(changes),
+        "case_closed": case_closed,
     }
 
 
