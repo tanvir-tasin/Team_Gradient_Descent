@@ -1,0 +1,104 @@
+{
+  "policy_version": "1.0.0",
+  "tagged_rows": [
+    {
+      "dma_id": "DMA-MDP-007",
+      "date": "2025-11-29",
+      "tag": "heat_demand_surge",
+      "pattern": "demand_surge",
+      "night_flow_uplift_pct": 1.4,
+      "agrees": true
+    },
+    {
+      "dma_id": "DMA-DHN-003",
+      "date": "2025-11-30",
+      "tag": "billing_batch_artifact",
+      "pattern": "billing_artifact",
+      "night_flow_uplift_pct": 0.7,
+      "agrees": true
+    },
+    {
+      "dma_id": "DMA-MDP-007",
+      "date": "2025-11-30",
+      "tag": "physical_leak_onset",
+      "pattern": "loss_plus_demand",
+      "night_flow_uplift_pct": 52.0,
+      "agrees": true
+    },
+    {
+      "dma_id": "DMA-GUL-014",
+      "date": "2025-12-01",
+      "tag": "physical_leak_onset",
+      "pattern": "suspected_physical_loss",
+      "night_flow_uplift_pct": 18.3,
+      "agrees": true
+    },
+    {
+      "dma_id": "DMA-MDP-007",
+      "date": "2025-12-01",
+      "tag": "physical_leak_onset",
+      "pattern": "loss_plus_demand",
+      "night_flow_uplift_pct": 55.9,
+      "agrees": true
+    },
+    {
+      "dma_id": "DMA-JTR-002",
+      "date": "2025-12-02",
+      "tag": "billing_batch_artifact",
+      "pattern": "billing_artifact",
+      "night_flow_uplift_pct": -0.1,
+      "agrees": true
+    },
+    {
+      "dma_id": "DMA-MDP-007",
+      "date": "2025-12-02",
+      "tag": "physical_leak_onset",
+      "pattern": "loss_plus_demand",
+      "night_flow_uplift_pct": 60.5,
+      "agrees": true
+    },
+    {
+      "dma_id": "DMA-MDP-007",
+      "date": "2025-12-03",
+      "tag": "heat_demand_surge",
+      "pattern": "loss_plus_demand",
+      "night_flow_uplift_pct": 61.6,
+      "agrees": true
+    }
+  ],
+  "tagged_agree": 8,
+  "quiet_rows_checked": 4,
+  "quiet_rows_not_normal": 0,
+  "holdout": [
+    {
+      "dma_id": "DMA-BRD-005",
+      "date": "2025-12-02",
+      "tag": "physical_leak_onset",
+      "pattern": "suspected_physical_loss",
+      "night_flow_uplift_pct": 66.8,
+      "signal": 0.5,
+      "quality": 0.448,
+      "gaps": [
+        "inflow_missing_apparent_loss_unknown",
+        "thin_real_history",
+        "readings_flagged_estimated"
+      ],
+      "agrees": true
+    },
+    {
+      "dma_id": "DMA-UTT-011",
+      "date": "2025-12-02",
+      "tag": "ok",
+      "pattern": "normal",
+      "night_flow_uplift_pct": -0.8,
+      "signal": -0.5,
+      "quality": 0.448,
+      "gaps": [
+        "inflow_missing_apparent_loss_unknown",
+        "thin_real_history",
+        "readings_flagged_estimated"
+      ],
+      "agrees": true
+    }
+  ]
+}

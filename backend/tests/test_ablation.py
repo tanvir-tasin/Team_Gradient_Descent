@@ -90,3 +90,16 @@ def test_role_ablation_covers_the_three_states():
     assert baseline["all roles"]["top_three"][0].startswith("DMA-GUL-014")
     assert baseline["without citizen"]["top_three"][0].startswith("DMA-MDP-007")
     assert baseline["without temporal"]["watched_review_required"] is True
+
+
+def test_offline_validation_agrees_with_every_organizer_tag():
+    from app.evaluation import validation
+
+    result = validation.run()
+    assert len(result["tagged_rows"]) == 8 and result["tagged_agree"] == 8
+    assert result["quiet_rows_not_normal"] == 0
+    holdout = {r["dma_id"]: r for r in result["holdout"]}
+    assert holdout["DMA-BRD-005"]["pattern"] == "suspected_physical_loss"  # 8.5 -> 14.2 kL/h
+    assert "inflow_missing_apparent_loss_unknown" in holdout["DMA-BRD-005"]["gaps"]
+    assert holdout["DMA-UTT-011"]["pattern"] == "normal"  # the negative control
+    assert "## Holdout injection" in validation.render_markdown(result)

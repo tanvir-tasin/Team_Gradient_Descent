@@ -191,6 +191,23 @@ def cmd_reset(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_validate_offline(args: argparse.Namespace) -> int:
+    """Compare patterns with the organizers' tags and apply the holdout file. No database."""
+    from app.evaluation import validation
+
+    result = validation.run()
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "OFFLINE_VALIDATION.md").write_text(validation.render_markdown(result), encoding="utf-8")
+    (out / "offline_validation.json").write_text(
+        json.dumps(result, indent=2) + "\n", encoding="utf-8"
+    )
+    agree = result["tagged_agree"] + sum(r["agrees"] for r in result["holdout"])
+    total = len(result["tagged_rows"]) + len(result["holdout"])
+    print(f"{agree} of {total} labelled rows agree. Wrote {out / 'OFFLINE_VALIDATION.md'}")
+    return 0 if agree == total else 1
+
+
 def cmd_evaluate(args: argparse.Namespace) -> int:
     """Run the role ablation study and write the report. Needs no database."""
     from app.evaluation.ablation import run_all
@@ -249,6 +266,10 @@ def main(argv: list[str] | None = None) -> int:
     replay.add_argument("--no-reset", action="store_true", help="Stack on the current state")
     replay.set_defaults(func=cmd_replay)
     sub.add_parser("reset", help="Restore the baseline").set_defaults(func=cmd_reset)
+
+    validate = sub.add_parser("validate-offline", help="Check patterns against organizer tags")
+    validate.add_argument("--out", required=True, help="Directory for the report")
+    validate.set_defaults(func=cmd_validate_offline)
 
     evaluate = sub.add_parser("evaluate", help="Run the role ablation study")
     evaluate.add_argument("--out", required=True, help="Directory for the report")
