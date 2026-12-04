@@ -13,6 +13,7 @@ defaults = {
     "POSTGRES_DB": lambda: "nrw",
     "JWT_SECRET": lambda: secrets.token_urlsafe(48),
     "GRAFANA_ADMIN_PASSWORD": lambda: secrets.token_urlsafe(16),
+    "GRAFANA_DB_PASSWORD": lambda: secrets.token_urlsafe(24),
     "COORDINATOR_PASSWORD": lambda: secrets.token_urlsafe(12),
     "CREW_LEAD_PASSWORD": lambda: secrets.token_urlsafe(12),
     "ANALYST_PASSWORD": lambda: secrets.token_urlsafe(12),

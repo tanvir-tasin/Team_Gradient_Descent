@@ -61,6 +61,7 @@ services:
       CREW_LEAD_PASSWORD: ${CREW_LEAD_PASSWORD:?run "make up" to create .env}
       ANALYST_PASSWORD: ${ANALYST_PASSWORD:?run "make up" to create .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?run "make up" to create .env}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?run "make up" to create .env}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
     volumes:
       - ./Data_Pack:/data/Data_Pack:ro
@@ -78,8 +79,64 @@ services:
       retries: 20
     networks: [backend]
 
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    <<: *hardening
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2d
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+      - promdata:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on: [api, intelligence]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  grafana:
+    image: grafana/grafana:13.2.7
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?run "make up" to create .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/nrw-operations.json
+      POSTGRES_DB: ${POSTGRES_DB}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+      prometheus:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [backend]
+
 volumes:
   pgdata:
+  promdata:
+  grafanadata:
 
 networks:
   backend:

@@ -1,0 +1,62 @@
+groups:
+  - name: platform
+    rules:
+      - alert: ServiceDown
+        expr: up{job=~"api|intelligence"} == 0
+        for: 15s
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.job }} is not answering scrapes"
+      - alert: DatabaseUnavailable
+        expr: database_up == 0
+        for: 10s
+        labels: {severity: critical}
+        annotations:
+          summary: "The api cannot reach the database; the queue is read-only from its last copy"
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="api",status="5xx"}[1m]))
+            / clamp_min(sum(rate(http_requests_total{job="api"}[1m])), 0.001) > 0.05
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 5% of api requests are failing"
+      - alert: SlowRequests
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_highr_seconds_bucket{job="api"}[1m]))) > 0.5
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "api p95 latency is above 500 ms"
+
+  - name: decision_safety
+    rules:
+      - alert: FallbackRankerActive
+        expr: fallback_active == 1
+        for: 10s
+        labels: {severity: critical}
+        annotations:
+          summary: "The queue is ordered by fallback rules; every item needs manual review"
+      - alert: IntelligenceRoleUnavailable
+        expr: role_status == 0
+        for: 10s
+        labels: {severity: warning}
+        annotations:
+          summary: "Role {{ $labels.role }} is unavailable; the remaining roles were fused"
+      - alert: DegradedDmas
+        expr: degraded_dmas > 0
+        for: 10s
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value }} DMA(s) are scored on stale, flagged or missing data"
+      - alert: ItemsAwaitingReview
+        expr: review_required_items > 0
+        for: 5m
+        labels: {severity: info}
+        annotations:
+          summary: "{{ $value }} queue item(s) have needed human review for 5 minutes"
+      - alert: IngestRejectionSpike
+        expr: sum(increase(ingest_rejections_total[5m])) > 5
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 5 rows were rejected by ingest in the last 5 minutes"

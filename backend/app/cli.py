@@ -131,6 +131,46 @@ def cmd_seed_users(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_prepare_reporting(_: argparse.Namespace) -> int:
+    """Load the stored ablation results and create the read-only database user for Grafana."""
+    from psycopg import sql
+    from sqlalchemy import text
+
+    from app.models import EvaluationResult
+
+    results = Path(__file__).parent / "evaluation" / "results" / "role_ablation.json"
+    password = get_settings().grafana_db_password.get_secret_value()
+    with Session(get_engine()) as session:
+        if results.exists():
+            session.merge(
+                EvaluationResult(name="role_ablation", payload=json.loads(results.read_text()))
+            )
+        if password:
+            connection = session.connection().connection.driver_connection
+            assert connection is not None
+            exists = session.execute(
+                text("SELECT 1 FROM pg_roles WHERE rolname = 'grafana_ro'")
+            ).scalar()
+            verb = sql.SQL("ALTER ROLE" if exists else "CREATE ROLE")
+            # The password is quoted by the driver; it never reaches the SQL text unescaped.
+            connection.execute(
+                sql.SQL("{} grafana_ro LOGIN PASSWORD {}").format(verb, sql.Literal(password))
+            )
+            # Only the reporting views: no report text, no notes, no accounts.
+            for statement in (
+                "GRANT USAGE ON SCHEMA reporting TO grafana_ro",
+                "GRANT SELECT ON ALL TABLES IN SCHEMA reporting TO grafana_ro",
+                "REVOKE ALL ON SCHEMA public FROM grafana_ro",
+            ):
+                session.execute(text(statement))
+        session.commit()
+    print(
+        "Reporting ready"
+        + ("." if password else " (no GRAFANA_DB_PASSWORD: read-only user skipped).")
+    )
+    return 0
+
+
 def cmd_replay(args: argparse.Namespace) -> int:
     from app.scenarios import engine
 
@@ -161,6 +201,12 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "role_ablation.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    # A copy ships inside the image so the running stack can load it for Grafana.
+    packaged = Path(__file__).parent / "evaluation" / "results"
+    packaged.mkdir(exist_ok=True)
+    (packaged / "role_ablation.json").write_text(
+        json.dumps(results, indent=2) + "\n", encoding="utf-8"
+    )
     (out / "ROLE_ABLATION.md").write_text(render_markdown(results), encoding="utf-8")
     print(f"Wrote {out / 'ROLE_ABLATION.md'} and {out / 'role_ablation.json'}")
     return 0
@@ -195,6 +241,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("seed-users", help="Create the demo users from the environment").set_defaults(
         func=cmd_seed_users
     )
+    sub.add_parser(
+        "prepare-reporting", help="Load evaluation results and create the Grafana database user"
+    ).set_defaults(func=cmd_prepare_reporting)
     replay = sub.add_parser("replay", help="Replay scenarios, e.g. 'replay b c'")
     replay.add_argument("ids", nargs="+", metavar="ID", help="a, b, c, d or e")
     replay.add_argument("--no-reset", action="store_true", help="Stack on the current state")

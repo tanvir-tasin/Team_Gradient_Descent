@@ -1,0 +1,27 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 5s
+
+  # Read-only user, limited to the "reporting" views: no report text, no notes, no accounts.
+  - name: PostgreSQL
+    uid: postgres
+    type: postgres
+    access: proxy
+    url: db:5432
+    user: grafana_ro
+    editable: false
+    jsonData:
+      database: ${POSTGRES_DB}
+      sslmode: disable
+      postgresVersion: 1500
+    secureJsonData:
+      password: ${GRAFANA_DB_PASSWORD}
