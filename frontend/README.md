@@ -2,6 +2,14 @@
 
 React, Vite and TypeScript, styled with Tailwind CSS and shadcn/ui components. Data comes from the backend API through TanStack Query; the map is Leaflet on an OpenStreetMap basemap; charts are Recharts.
 
+## Design and motion
+
+- **Motion rules** (tokens at the top of `src/index.css`): hover in 150 ms, out 120 ms, press 90 ms, one ease-out curve, no bounce. Buttons step up 1 px on hover and press down; clickable surfaces lift 2 px; links draw an underline. Views enter once when they mount; nothing animates because the page scrolled.
+- **GSAP** drives the sign-in entrance, the decision card settling in when another DMA is chosen, and the priority score counting to its value. Everything else is CSS.
+- **Feedback:** case actions and fault switches update the screen at once and roll back with a message if the server refuses; results are confirmed with a toast (Sonner).
+- **Reduced motion:** with `prefers-reduced-motion` every animation rests in its final state.
+- **Fonts** (Geist, Noto Sans Bengali) are bundled, so the app makes no font requests to other sites.
+
 ```bash
 npm install
 npm run dev      # http://127.0.0.1:5173, proxies /api to the backend on :8000

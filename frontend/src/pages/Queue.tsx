@@ -9,7 +9,7 @@ import { useQueue } from '@/api/hooks'
 import type { QueueItem } from '@/api/types'
 import { assessmentLabel } from '@/lib/labels'
 import { useIsNarrow } from '@/lib/useIsNarrow'
-import { BandBadge, DegradedBadge, Empty, ErrorNote, ReviewBadge, StatusBadge } from '@/components/bits'
+import { DegradedBadge, Empty, ErrorNote, ReviewBadge, Segmented, StatusBadge } from '@/components/bits'
 import { DmaDetail } from '@/components/DmaDetail'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -19,31 +19,52 @@ import { cn } from '@/lib/utils'
 // Leaflet is loaded only when the Map view is opened.
 const MapView = lazy(() => import('@/components/MapView').then((m) => ({ default: m.MapView })))
 
+const RANK_TONE = { high: 'bg-ok-soft text-ok', medium: 'bg-warn-soft text-warn', low: 'bg-risk-soft text-risk' } as const
+const METER_TONE = { high: 'bg-ok', medium: 'bg-warn', low: 'bg-risk' } as const
+
 function Row({ item, selected, onSelect }: { item: QueueItem; selected: boolean; onSelect: () => void }) {
+  const quiet = item.assessment === 'normal'
   return (
     <button
       onClick={onSelect}
       aria-current={selected}
       data-dma={item.dma_id}
       className={cn(
-        'flex min-h-16 w-full items-center gap-3 border-b px-3 py-2.5 text-left last:border-b-0 focus-visible:outline-2',
-        selected ? 'bg-accent' : 'hover:bg-muted',
+        'group relative flex min-h-16 w-full items-center gap-3 border-b px-3 py-3 text-left transition-colors duration-150 last:border-b-0',
+        // The selection marker slides in from the left edge.
+        'before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:origin-left before:rounded-r-full before:bg-primary before:transition-transform before:duration-200 before:ease-ui',
+        selected ? 'bg-accent/70 before:scale-x-100' : 'before:scale-x-0 hover:bg-muted/70',
       )}
     >
-      <span className="w-7 shrink-0 text-center text-base font-semibold tabular-nums text-muted-foreground">{item.rank}</span>
+      <span
+        className={cn(
+          'grid size-8 shrink-0 place-items-center rounded-lg text-sm font-semibold tabular-nums transition-transform duration-150 ease-ui group-hover:scale-105',
+          quiet ? 'bg-muted text-muted-foreground' : RANK_TONE[item.confidence_band],
+        )}
+      >
+        {item.rank}
+      </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
           <span className="truncate font-medium">{item.dma_name}</span>
           <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{item.priority_score.toFixed(1)}</span>
         </span>
         <span className="block truncate text-sm text-muted-foreground">{assessmentLabel(item.assessment)}</span>
-        <span className="mt-1 flex flex-wrap gap-1">
-          {/* The most important state only; the card has the rest. */}
-          {item.review_required ? <ReviewBadge /> : item.degraded ? <DegradedBadge /> : <BandBadge band={item.confidence_band} />}
-          {item.case && <StatusBadge status={item.case.status} />}
+        {/* Priority at a glance: the bar's length is the score out of 100. */}
+        <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <span
+            className={cn('bar-grow block h-full rounded-full transition-[width] duration-500 ease-enter', quiet ? 'bg-input' : METER_TONE[item.confidence_band])}
+            style={{ width: `${Math.max(3, item.priority_score)}%` }}
+          />
         </span>
+        {(item.review_required || item.degraded || item.case) && (
+          <span className="mt-1.5 flex flex-wrap gap-1">
+            {item.review_required ? <ReviewBadge /> : item.degraded ? <DegradedBadge /> : null}
+            {item.case && <StatusBadge status={item.case.status} />}
+          </span>
+        )}
       </span>
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-ui group-hover:translate-x-[3px]" aria-hidden />
     </button>
   )
 }
@@ -101,20 +122,10 @@ export function Queue() {
     event.currentTarget.querySelector<HTMLElement>(`[data-dma="${next.dma_id}"]`)?.focus()
   }
 
-  const toggle = (name: 'list' | 'map', label: string, Icon: typeof List) => (
-    <button
-      onClick={() => setView(name)}
-      aria-pressed={view === name}
-      className={cn('flex items-center gap-1.5 rounded px-3 py-1.5 text-sm', view === name ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground')}
-    >
-      <Icon className="size-4" aria-hidden /> {label}
-    </button>
-  )
-
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold">Priority queue</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Priority queue</h1>
         <p className="text-sm text-muted-foreground">What to investigate first. The system recommends; people decide.</p>
       </div>
 
@@ -127,9 +138,16 @@ export function Queue() {
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <Switch checked={reviewOnly} onCheckedChange={setReviewOnly} /> Review only
         </label>
-        <div role="group" aria-label="View" className="ml-auto inline-flex rounded-md border p-0.5">
-          {toggle('list', 'List', List)}
-          {toggle('map', 'Map', MapIcon)}
+        <div className="ml-auto">
+          <Segmented
+            label="View"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'list', label: (<><List className="size-4" aria-hidden /> List</>) },
+              { value: 'map', label: (<><MapIcon className="size-4" aria-hidden /> Map</>) },
+            ]}
+          />
         </div>
       </div>
 
@@ -143,7 +161,7 @@ export function Queue() {
                 <MapView selected={selected} onSelect={select} />
               </Suspense>
             ) : (
-              <div onKeyDown={onListKey} aria-label="Ranked DMAs" role="group" className="overflow-hidden rounded-lg border bg-card">
+              <div onKeyDown={onListKey} aria-label="Ranked DMAs" role="group" className="surface overflow-hidden">
                 {isLoading && Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="m-3 h-12" />)}
                 {items.map((item) => (
                   <Row key={item.dma_id} item={item} selected={item.dma_id === selected} onSelect={() => select(item.dma_id)} />
@@ -157,12 +175,12 @@ export function Queue() {
 
           {/* On a phone the card lives on its own page, so it is not rendered here. */}
           {!narrow && (
-            <div id="detail-pane" tabIndex={-1} className={cn('min-w-0 rounded-lg border bg-card p-4 outline-none', view === 'map' && 'md:col-span-2')}>
+            <div id="detail-pane" tabIndex={-1} className={cn('surface min-w-0 p-4 outline-none md:p-5', view === 'map' && 'md:col-span-2')}>
               {selected ? (
                 <>
                   <DmaDetail dmaId={selected} />
                   <p className="mt-4 text-sm">
-                    <Link to={`/dma/${selected}`} className="text-primary underline-offset-2 hover:underline">
+                    <Link to={`/dma/${selected}`} className="link-draw text-primary">
                       Open full page
                     </Link>
                   </p>

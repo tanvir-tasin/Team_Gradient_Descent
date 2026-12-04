@@ -4,9 +4,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { useRejections, useReviewReports } from '@/api/hooks'
 import { humanise, localTime } from '@/lib/labels'
-import { Empty, ErrorNote, Pager } from '@/components/bits'
+import { Empty, ErrorNote, Pager, Segmented } from '@/components/bits'
 import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 10
 type Kind = 'rejections' | 'reports'
@@ -37,21 +36,10 @@ export function DataReview() {
   const pages = Math.ceil(rows.length / PAGE_SIZE)
   const headings = kind === 'rejections' ? ['Received', 'Data type', 'Position', 'Why it was rejected'] : ['Reported', 'Report', 'Problem', 'Possible DMAs']
 
-  const tab = (name: Kind, label: string, count: number | undefined) => (
-    <button
-      onClick={() => setKind(name)}
-      aria-pressed={kind === name}
-      className={cn('rounded px-3 py-1.5 text-sm', kind === name ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground')}
-    >
-      {label}
-      {count !== undefined ? ` (${count})` : ''}
-    </button>
-  )
-
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold">Data review</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Data review</h1>
         <p className="text-sm text-muted-foreground">
           Rejected rows and reports that could not be placed in one DMA.
         </p>
@@ -62,15 +50,22 @@ export function DataReview() {
           <Search className="pointer-events-none absolute bottom-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Reason, type or id" className="pl-8" aria-label="Search" />
         </label>
-        <div role="group" aria-label="Record type" className="inline-flex rounded-md border p-0.5 md:ml-auto">
-          {tab('rejections', 'Rejected rows', rejections.data?.length)}
-          {tab('reports', 'Unplaced reports', reports.data?.reports.length)}
+        <div className="md:ml-auto">
+          <Segmented
+            label="Record type"
+            value={kind}
+            onChange={setKind}
+            options={[
+              { value: 'rejections', label: `Rejected rows${rejections.data ? ` (${rejections.data.length})` : ''}` },
+              { value: 'reports', label: `Unplaced reports${reports.data ? ` (${reports.data.reports.length})` : ''}` },
+            ]}
+          />
         </div>
       </div>
       {active.error ? (
         <ErrorNote error={active.error} retry={active.refetch} />
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card">
+        <div className="surface overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[36rem] text-sm">
               <thead className="bg-muted text-left text-xs text-muted-foreground">
@@ -84,7 +79,7 @@ export function DataReview() {
               </thead>
               <tbody>
                 {rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((row) => (
-                  <tr key={row.key} className="border-t align-top">
+                  <tr key={row.key} className="border-t align-top transition-colors duration-150 hover:bg-muted/60">
                     {row.cells.map((cell, index) => (
                       <td key={index} className="px-3 py-2">
                         {cell}

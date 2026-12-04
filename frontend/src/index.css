@@ -1,43 +1,59 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "leaflet/dist/leaflet.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/noto-sans-bengali";
 
 @custom-variant dark (&:is(.dark *));
 
-/* Three viewport tokens only: narrow 375, medium 768, wide 1280. */
 :root {
+  /* Three viewport tokens only: narrow 375, medium 768, wide 1280. */
   --vp-narrow: 375px;
   --vp-medium: 768px;
   --vp-wide: 1280px;
 
-  --radius: 0.5rem;
-  /* 60: neutral surfaces. 30: text and borders. 10: one accent. */
-  --background: oklch(0.985 0.002 250);
-  --foreground: oklch(0.21 0.02 255);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.02 255);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.02 255);
-  --primary: oklch(0.45 0.13 250);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.96 0.005 250);
-  --secondary-foreground: oklch(0.27 0.02 255);
-  --muted: oklch(0.965 0.004 250);
-  --muted-foreground: oklch(0.47 0.02 255);
-  --accent: oklch(0.95 0.02 250);
-  --accent-foreground: oklch(0.27 0.05 255);
-  --destructive: oklch(0.52 0.2 27);
-  --border: oklch(0.91 0.006 250);
-  --input: oklch(0.87 0.008 250);
-  --ring: oklch(0.55 0.13 250);
+  /* Motion: one ease-out for UI steps, a softer one for entrances. No bounce, no overshoot. */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-panel: 200ms;
+  --m-slide: 240ms;
 
-  /* Status colours carry meaning and always appear with a text label, never alone. */
-  --ok: oklch(0.5 0.12 155);
-  --ok-soft: oklch(0.95 0.04 155);
+  --radius: 0.75rem;
+  /* 60: cool neutral surfaces. 30: ink and hairlines. 10: one deep-water accent. */
+  --background: oklch(0.975 0.006 235);
+  --foreground: oklch(0.2 0.03 245);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.03 245);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.03 245);
+  --primary: oklch(0.44 0.11 238);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.955 0.008 235);
+  --secondary-foreground: oklch(0.28 0.03 245);
+  --muted: oklch(0.955 0.008 235);
+  --muted-foreground: oklch(0.47 0.025 245);
+  --accent: oklch(0.94 0.03 225);
+  --accent-foreground: oklch(0.3 0.08 240);
+  --destructive: oklch(0.52 0.2 27);
+  --border: oklch(0.905 0.01 235);
+  --input: oklch(0.86 0.012 235);
+  --ring: oklch(0.6 0.12 232);
+  --ink: oklch(0.21 0.045 245); /* the dark brand surface */
+  --ink-soft: oklch(0.29 0.05 242);
+
+  /* Status colours carry meaning and always appear with a word or a number, never alone. */
+  --ok: oklch(0.5 0.12 160);
+  --ok-soft: oklch(0.95 0.045 160);
   --warn: oklch(0.52 0.12 70);
-  --warn-soft: oklch(0.95 0.05 85);
-  --risk: oklch(0.5 0.18 27);
-  --risk-soft: oklch(0.95 0.03 27);
+  --warn-soft: oklch(0.955 0.055 85);
+  --risk: oklch(0.52 0.19 27);
+  --risk-soft: oklch(0.955 0.03 27);
+
+  --shadow-card: 0 1px 2px oklch(0.2 0.03 245 / 0.05), 0 8px 24px -12px oklch(0.2 0.03 245 / 0.12);
+  --shadow-lift: 0 2px 4px oklch(0.2 0.03 245 / 0.06), 0 16px 32px -16px oklch(0.2 0.03 245 / 0.22);
 }
 
 @theme inline {
@@ -59,16 +75,23 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-risk: var(--risk);
   --color-risk-soft: var(--risk-soft);
-  --radius-sm: calc(var(--radius) - 2px);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 2px);
-  --font-sans: "Inter", "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+  --font-sans: "Geist Variable", "Noto Sans Bengali Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease-ui: var(--ease);
+  --ease-enter: var(--ease-enter);
 }
 
 @layer base {
@@ -84,10 +107,17 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    /* A quiet wash behind the app: flat enough to stay out of the way. */
+    background-image: radial-gradient(60rem 30rem at 85% -10%, oklch(0.93 0.035 225 / 0.7), transparent 70%);
+    background-attachment: fixed;
   }
-  /* Bangla needs more line height than Latin to keep its marks from colliding. */
   :lang(bn) {
-    line-height: 1.8;
+    line-height: 1.8; /* Bangla marks need the room */
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
@@ -98,12 +128,144 @@
   margin-inline: auto;
 }
 
+/* ---- motion layer -------------------------------------------------------------------- */
+
+/* Surfaces that lead somewhere lift 2px on hover; surfaces that do not, stay still. */
+.surface {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+@media (hover: hover) {
+  .lift {
+    transition: transform var(--m-out) var(--ease), box-shadow var(--m-out) var(--ease), border-color var(--m-out) var(--ease);
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+    border-color: var(--input);
+    transition-duration: 180ms;
+  }
+}
+
+/* Links: a line draws in from the left on hover and leaves to the right. */
+.link-draw {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 100% 100%;
+  background-repeat: no-repeat;
+  transition: background-size var(--m-in) var(--ease);
+}
+.link-draw:hover,
+.link-draw:focus-visible {
+  background-size: 100% 1px;
+  background-position: 0% 100%;
+}
+
+/* Once, when a view mounts. Nothing animates because the page scrolled. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes shake-x {
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes ping-soft {
+  70%, 100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.enter {
+  animation: rise-in 420ms var(--ease-enter) both;
+}
+.enter-fade {
+  animation: fade-in 240ms var(--ease) both;
+}
+.enter-drop {
+  animation: drop-in var(--m-panel) var(--ease) both;
+}
+.bar-grow {
+  transform-origin: left;
+  animation: grow-x 600ms var(--ease-enter) both;
+}
+.shake {
+  animation: shake-x 320ms var(--ease);
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--muted) 25%, oklch(0.98 0.004 235) 37%, var(--muted) 63%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: var(--radius-md);
+}
+.pulse-dot {
+  position: relative;
+}
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: ping-soft 2.4s var(--ease) infinite;
+}
+
+/* A disclosure opens by growing its row, so the content below slides instead of jumping. */
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--m-panel) var(--ease);
+}
+.reveal[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.reveal > div {
+  overflow: hidden;
+}
+
+/* Fields: the action border and a soft 3px ring. */
+input,
+textarea,
+[role="combobox"] {
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+
+/* Under reduced motion everything rests in its final state; colour still changes. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .lift:hover {
+    transform: none;
   }
 }
 
@@ -111,7 +273,6 @@
 @media (max-width: 767.98px), (pointer: coarse) {
   button,
   [role="tab"],
-  [role="switch"],
   [role="combobox"],
   input,
   textarea,
@@ -124,6 +285,7 @@
   }
   [role="switch"] {
     min-height: 0; /* the switch keeps its shape; its label row is the 44px target */
+    min-width: 0;
   }
 }
 
@@ -131,7 +293,6 @@
   font-family: inherit;
   background: var(--muted);
 }
-
 /* Rank number drawn on top of a map marker: plain text, no tooltip bubble. */
 .leaflet-tooltip.rank-label {
   background: transparent;

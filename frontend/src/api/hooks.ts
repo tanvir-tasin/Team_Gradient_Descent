@@ -1,4 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { statusLabel } from '@/lib/labels'
 import { get, post } from './client'
 import type {
   Case, CrewPlan, Faults, Health, MapData, Queue, QueueItemDetail, Meta, Rejection,
@@ -70,27 +72,68 @@ function useRefreshAll() {
   return () => client.invalidateQueries()
 }
 
+const NEXT_STATUS: Record<string, string> = {
+  assign: 'assigned',
+  acknowledge: 'acknowledged',
+  start: 'in_progress',
+  resolve: 'resolved',
+  close: 'closed',
+  escalate: 'escalated',
+  false_positive: 'closed_false_positive',
+}
+
 export function useCreateCase() {
   const refresh = useRefreshAll()
   return useMutation({
     mutationFn: (body: { dma_id: string; note?: string; crew_id?: string }) =>
       post<Case>(`${V1}/cases`, body),
-    onSuccess: refresh,
+    onSuccess: (created) => {
+      toast.success(`${created.case_ref} opened`)
+      return refresh()
+    },
   })
 }
 
+type ActionBody = {
+  action: string
+  version: number
+  note?: string
+  crew_id?: string
+  assignee_role?: string
+  reason_code?: string
+}
+
+/** A case action shows its result at once, then confirms with the server. If the server
+ * refuses, the screen goes back to what it was and says why. */
 export function useCaseAction(caseId: number) {
-  const refresh = useRefreshAll()
+  const client = useQueryClient()
+  const key = ['case', String(caseId)]
   return useMutation({
-    mutationFn: (body: {
-      action: string
-      version: number
-      note?: string
-      crew_id?: string
-      assignee_role?: string
-      reason_code?: string
-    }) => post<Case>(`${V1}/cases/${caseId}/transitions`, body),
-    onSettled: refresh,
+    mutationFn: (body: ActionBody) => post<Case>(`${V1}/cases/${caseId}/transitions`, body),
+    onMutate: async (body) => {
+      await client.cancelQueries({ queryKey: key })
+      const before = client.getQueryData<Case>(key)
+      const beforeQueue = client.getQueryData<Queue>(['queue'])
+      const status = NEXT_STATUS[body.action]
+      if (before && status) {
+        client.setQueryData<Case>(key, { ...before, status, available_actions: [] })
+      }
+      if (beforeQueue && status) {
+        client.setQueryData<Queue>(['queue'], {
+          ...beforeQueue,
+          items: beforeQueue.items.map((item) => (item.case?.id === caseId ? { ...item, case: { ...item.case, status } } : item)),
+        })
+      }
+      return { before, beforeQueue }
+    },
+    onError: (_error, _body, context) => {
+      if (context?.before) client.setQueryData(key, context.before)
+      if (context?.beforeQueue) client.setQueryData(['queue'], context.beforeQueue)
+    },
+    onSuccess: (updated) => {
+      toast.success(`${updated.case_ref} · ${statusLabel(updated.status)}`)
+    },
+    onSettled: () => client.invalidateQueries(),
   })
 }
 
@@ -98,7 +141,10 @@ export function useAddNote(caseId: number) {
   const refresh = useRefreshAll()
   return useMutation({
     mutationFn: (body: { note: string; kind: string }) => post<Case>(`${V1}/cases/${caseId}/notes`, body),
-    onSuccess: refresh,
+    onSuccess: () => {
+      toast.success('Note added')
+      return refresh()
+    },
   })
 }
 
@@ -106,19 +152,36 @@ export function useReplay() {
   const refresh = useRefreshAll()
   return useMutation({
     mutationFn: (ids: string[]) => post<unknown>(`${V1}/scenarios/replay`, { ids, reset: true }),
+    onSuccess: (_result, ids) => toast.success(`Replayed ${ids.join(' and ').toUpperCase()}`),
+    onError: (error) => toast.error(error.message),
     onSettled: refresh,
   })
 }
 
 export function useReset() {
   const refresh = useRefreshAll()
-  return useMutation({ mutationFn: () => post<unknown>(`${V1}/scenarios/reset`), onSettled: refresh })
+  return useMutation({
+    mutationFn: () => post<unknown>(`${V1}/scenarios/reset`),
+    onSuccess: () => toast.success('Baseline restored'),
+    onSettled: refresh,
+  })
 }
 
+/** Switches flip at once and roll back if the server refuses. */
 export function useSetFaults() {
-  const refresh = useRefreshAll()
+  const client = useQueryClient()
   return useMutation({
     mutationFn: (faults: Faults) => post<Faults>(`${V1}/admin/faults`, faults),
-    onSettled: refresh,
+    onMutate: async (faults) => {
+      await client.cancelQueries({ queryKey: ['faults'] })
+      const before = client.getQueryData<Faults>(['faults'])
+      client.setQueryData(['faults'], faults)
+      return { before }
+    },
+    onError: (error, _faults, context) => {
+      if (context?.before) client.setQueryData(['faults'], context.before)
+      toast.error(error.message)
+    },
+    onSettled: () => client.invalidateQueries(),
   })
 }

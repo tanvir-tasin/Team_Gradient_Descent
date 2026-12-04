@@ -40,19 +40,19 @@ export function CaseDetail() {
   return (
     <div className="space-y-4">
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
-        <Link to="/cases" className="hit inline-flex items-center text-primary underline-offset-2 hover:underline">
+        <Link to="/cases" className="hit inline-flex items-center link-draw text-primary">
           Cases
         </Link>{' '}
         › {data.case_ref}
       </nav>
       <header className="space-y-2">
-        <h1 className="text-xl font-semibold">
+        <h1 className="text-2xl font-semibold tracking-tight">
           {data.case_ref} · {data.title}
         </h1>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <StatusBadge status={data.status} />
           <span>
-            <Link to={`/dma/${data.dma_id}`} className="text-primary underline-offset-2 hover:underline">
+            <Link to={`/dma/${data.dma_id}`} className="link-draw text-primary">
               {data.dma_id}
             </Link>{' '}
             · owner {data.owner} · opened {localTime(data.opened_as_of)}
@@ -71,7 +71,7 @@ export function CaseDetail() {
           <TabsTrigger value="audit">Audit trail</TabsTrigger>
         </TabsList>
         <TabsContent value="details" className="pt-3">
-          <dl className="grid grid-cols-2 gap-4 rounded-lg border bg-card p-4 md:grid-cols-3">
+          <dl className="surface grid grid-cols-2 gap-4 p-4 md:grid-cols-3">
             <Field label="Owner">{data.owner}</Field>
             <Field label="Sent to">{data.sent_to ? humanise(data.sent_to) : 'Not assigned yet'}</Field>
             <Field label="Crew">{data.assigned_crew_id ?? '—'}</Field>
@@ -103,9 +103,9 @@ export function CaseDetail() {
             </span>
           </div>
           {exportError !== null && <ErrorNote error={exportError} />}
-          <ol className="overflow-hidden rounded-lg border bg-card">
+          <ol className="surface overflow-hidden">
             {(data.events ?? []).map((event) => (
-              <li key={event.seq} className="border-b px-4 py-3 text-sm last:border-b-0">
+              <li key={event.seq} className="enter-fade border-b px-4 py-3 text-sm last:border-b-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <span className="font-medium">
                     {humanise(event.event_type)}

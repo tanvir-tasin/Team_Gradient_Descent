@@ -2,6 +2,7 @@
 // the reset sits last, apart, behind a named confirmation.
 
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useFaults, useReplay, useReset, useScenarios, useSetFaults } from '@/api/hooks'
 import { humanise } from '@/lib/labels'
 import { ErrorNote, Notice } from '@/components/bits'
@@ -34,7 +35,7 @@ export function Demo() {
 
   const run = (ids: string[]) => {
     setDone(null)
-    replay.mutate(ids, { onSuccess: () => setDone(`Replayed ${ids.join(' and ').toUpperCase()}. See the priority queue.`) })
+    replay.mutate(ids, { onSuccess: () => setDone(ids.join(' and ').toUpperCase()) })
   }
   const toggleRole = (role: string, off: boolean) =>
     setFaults.mutate({
@@ -45,13 +46,13 @@ export function Demo() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold">Demo controls</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Demo controls</h1>
         <p className="text-sm text-muted-foreground">Replay scenarios and switch parts off to show how the system degrades.</p>
       </div>
       <div className="grid gap-6 md:grid-cols-[12rem_minmax(0,1fr)]">
         <nav aria-label="Sections" className="flex flex-row flex-wrap gap-1 md:sticky md:top-20 md:flex-col md:self-start">
           {SECTIONS.map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="hit flex items-center rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground">
+            <a key={id} href={`#${id}`} className="hit flex items-center rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground">
               {label}
             </a>
           ))}
@@ -59,12 +60,19 @@ export function Demo() {
         <div className="max-w-2xl space-y-10">
           <section id="scenarios" className="scroll-mt-20 space-y-3">
             <h2 className="text-base font-semibold">Scenario replay</h2>
-            {done && <Notice>{done}</Notice>}
+            {done && (
+              <Notice>
+                Replayed {done}.{' '}
+                <Link to="/" className="link-draw font-medium text-primary">
+                  Open the queue
+                </Link>
+              </Notice>
+            )}
             {replay.error && <ErrorNote error={replay.error} />}
             {scenarios.isLoading && <Skeleton className="h-40" />}
-            <ul className="divide-y rounded-lg border bg-card">
+            <ul className="surface divide-y overflow-hidden">
               {(scenarios.data ?? []).map((s) => (
-                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors duration-150 hover:bg-muted/60">
                   <div className="min-w-0 flex-1 basis-64">
                     <p className="text-sm font-medium">
                       {s.id.toUpperCase()} · {s.title}
@@ -92,16 +100,16 @@ export function Demo() {
           <section id="faults" className="scroll-mt-20 space-y-3">
             <h2 className="text-base font-semibold">Fault switches</h2>
             {(faults.error || setFaults.error) && <ErrorNote error={faults.error ?? setFaults.error} />}
-            <div className="divide-y rounded-lg border bg-card">
+            <div className="surface divide-y overflow-hidden">
               {ROLES.map(([role, label]) => (
-                <label key={role} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm">
+                <label key={role} className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 text-sm transition-colors duration-150 hover:bg-muted/60">
                   <span>
                     Switch off: {label}
                   </span>
                   <Switch checked={current.disabled_roles.includes(role)} disabled={setFaults.isPending} onCheckedChange={(off) => toggleRole(role, off)} />
                 </label>
               ))}
-              <label className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm">
+              <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 text-sm transition-colors duration-150 hover:bg-muted/60">
                 <span>
                   Force the fallback ranker
                 </span>
@@ -141,7 +149,7 @@ export function Demo() {
             <Button
               variant="destructive"
               disabled={reset.isPending}
-              onClick={() => reset.mutate(undefined, { onSuccess: () => { setConfirming(false); setDone('Baseline restored.') } })}
+              onClick={() => reset.mutate(undefined, { onSuccess: () => { setConfirming(false); setDone(null) } })}
             >
               Delete and reset
             </Button>

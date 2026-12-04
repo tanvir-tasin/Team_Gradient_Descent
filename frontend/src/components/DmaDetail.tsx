@@ -1,10 +1,12 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { useGSAP } from '@gsap/react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
 import { useCase, useItem } from '@/api/hooks'
 import type { QueueItemDetail } from '@/api/types'
 import { assessmentLabel, capLabel, caveatLabel, humanise, localTime, nextStepLabel, reviewLabel } from '@/lib/labels'
-import { BandBadge, DegradedBadge, Disclosure, Empty, ErrorNote, Field, Notice, ReviewBadge, StatusBadge } from '@/components/bits'
+import { BandBadge, ConfidenceRing, DegradedBadge, Disclosure, Empty, ErrorNote, Field, Notice, ReviewBadge, Segmented, StatusBadge } from '@/components/bits'
 import { CaseActions, OpenCaseButton } from '@/components/CaseActions'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -19,7 +21,7 @@ function Bar({ label, value, max, tone = 'bg-primary', signed }: { label: string
       <span className="truncate text-muted-foreground">{label}</span>
       <span className="h-1.5 rounded-full bg-muted" aria-hidden>
         <span
-          className={cn('block h-1.5 rounded-full', value < 0 ? 'bg-muted-foreground/50' : tone)}
+          className={cn('bar-grow block h-1.5 rounded-full transition-[width] duration-500 ease-enter', value < 0 ? 'bg-muted-foreground/50' : tone)}
           style={{ width: `${Math.min(100, (Math.abs(value) / max) * 100)}%` }}
         />
       </span>
@@ -51,7 +53,7 @@ function CasePanel({ item }: { item: QueueItemDetail }) {
   return (
     <div className="space-y-3 rounded-md border px-3 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Link to={`/cases/${item.case.id}`} className="font-medium text-primary underline-offset-2 hover:underline">
+        <Link to={`/cases/${item.case.id}`} className="link-draw font-medium text-primary">
           {item.case.case_ref}
         </Link>
         <StatusBadge status={item.case.status} />
@@ -82,8 +84,8 @@ function Decision({ item }: { item: QueueItemDetail }) {
       ))}
 
       <div>
-        <p className="text-xs text-muted-foreground">Next step</p>
-        <p className="text-base font-medium">{nextStepLabel(item.next_step)}</p>
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Next step</p>
+        <p className="mt-0.5 text-base font-medium">{nextStepLabel(item.next_step)}</p>
         {item.suggested_crew && (
           <p className="mt-0.5 text-sm text-muted-foreground">
             Suggested: {item.suggested_crew.crew_name} · slot {item.suggested_crew.slot}
@@ -93,7 +95,7 @@ function Decision({ item }: { item: QueueItemDetail }) {
 
       <CasePanel item={item} />
 
-      <Disclosure title="Why this confidence" aside={<BandBadge band={item.confidence_band} value={item.confidence} />}>
+      <Disclosure title="Why this confidence">
         <div className="space-y-1.5">
           {QUALITY_ROWS.filter(([role]) => role in item.confidence_breakdown).map(([role, label]) => (
             <Bar key={role} label={label} value={item.confidence_breakdown[role]} max={1} tone="bg-ok" />
@@ -207,19 +209,8 @@ function AlertText({ item }: { item: QueueItemDetail }) {
   const current = LANGUAGES.find((l) => l.code === language)!
   return (
     <div className="space-y-3">
-      <div role="group" aria-label="Language" className="inline-flex rounded-md border p-0.5">
-        {LANGUAGES.map((option) => (
-          <button
-            key={option.code}
-            onClick={() => setLanguage(option.code)}
-            aria-pressed={language === option.code}
-            className={cn('rounded px-3 py-1.5 text-sm', language === option.code ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground')}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-      <p lang={current.lang} className="rounded-md border px-3 py-3 text-sm whitespace-pre-line">
+      <Segmented label="Language" value={language} onChange={setLanguage} options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))} />
+      <p key={language} lang={current.lang} className="enter-fade rounded-lg border bg-muted/40 px-3 py-3 text-sm whitespace-pre-line">
         {item.explanation[language]}
       </p>
     </div>
@@ -229,6 +220,39 @@ function AlertText({ item }: { item: QueueItemDetail }) {
 /** The decision card for one DMA. Used in the split pane and as a full page on phones. */
 export function DmaDetail({ dmaId }: { dmaId: string }) {
   const { data, isLoading, error, refetch } = useItem(dmaId)
+  const card = useRef<HTMLElement>(null)
+  const score = useRef<HTMLSpanElement>(null)
+  const shown = data?.item.dma_id
+  const priority = data?.item.priority_score
+
+  // When a different DMA is chosen the card settles in, and the score counts to its value.
+  useGSAP(
+    () => {
+      if (!shown || !card.current) return
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from(card.current, { opacity: 0, y: 8, duration: 0.32, ease: 'power3.out' })
+      })
+      return () => mm.revert()
+    },
+    { dependencies: [shown] },
+  )
+  useGSAP(
+    () => {
+      if (priority === undefined || !score.current) return
+      const node = score.current
+      const from = { value: Number(node.textContent) || 0 }
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.to(from, { value: priority, duration: 0.6, ease: 'power2.out', onUpdate: () => (node.textContent = from.value.toFixed(1)) })
+      })
+      return () => {
+        mm.revert()
+        node.textContent = priority.toFixed(1)
+      }
+    },
+    { dependencies: [priority] },
+  )
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -241,18 +265,21 @@ export function DmaDetail({ dmaId }: { dmaId: string }) {
   if (error || !data) return <ErrorNote error={error} retry={refetch} />
   const item = data.item
   return (
-    <article className="space-y-4">
-      <header className="space-y-1.5">
-        <h2 className="text-lg font-semibold">
-          <span className="text-muted-foreground">#{item.rank}</span> {item.dma_name}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {assessmentLabel(item.assessment)} · priority {item.priority_score.toFixed(1)}
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          <BandBadge band={item.confidence_band} value={item.confidence} />
-          {item.review_required && <ReviewBadge />}
-          {item.degraded && <DegradedBadge />}
+    <article ref={card} className="space-y-4">
+      <header className="flex items-start gap-4">
+        <ConfidenceRing band={item.confidence_band} value={item.confidence} />
+        <div className="min-w-0 flex-1 space-y-1">
+          <h2 className="text-lg font-semibold tracking-tight">
+            <span className="text-muted-foreground">#{item.rank}</span> {item.dma_name}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {assessmentLabel(item.assessment)} · priority <span ref={score} className="tabular-nums">{item.priority_score.toFixed(1)}</span>
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            <BandBadge band={item.confidence_band} />
+            {item.review_required && <ReviewBadge />}
+            {item.degraded && <DegradedBadge />}
+          </div>
         </div>
       </header>
       <Tabs defaultValue="decision">

@@ -8,12 +8,12 @@ export function DmaPage() {
   return (
     <div className="space-y-4">
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
-        <Link to="/" className="hit inline-flex items-center text-primary underline-offset-2 hover:underline">
+        <Link to="/" className="hit inline-flex items-center link-draw text-primary">
           Priority queue
         </Link>{' '}
         › {dmaId}
       </nav>
-      <div className="rounded-lg border bg-card p-4">
+      <div className="surface p-4 md:p-5">
         <DmaDetail dmaId={dmaId} />
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { toast } from 'sonner'
 import { useAddNote, useCaseAction, useCreateCase, useCrewPlan } from '@/api/hooks'
 import type { Case } from '@/api/types'
 import { ACTION, FALSE_POSITIVE_REASONS } from '@/lib/labels'
@@ -91,7 +92,9 @@ export function CaseActions({ record, reviewRequired = false }: { record: Case; 
             variant={name === actions[0] && !ACTION[name]?.danger ? 'default' : 'outline'}
             disabled={act.isPending}
             onClick={() =>
-              simple(name) ? act.mutate({ action: name, version: record.version }) : setAction(name)
+              simple(name)
+                ? act.mutate({ action: name, version: record.version }, { onError: (error) => toast.error(error.message) })
+                : setAction(name)
             }
           >
             {label(name)}
@@ -101,7 +104,6 @@ export function CaseActions({ record, reviewRequired = false }: { record: Case; 
           Add note
         </Button>
       </div>
-      {act.error && !action && <div className="mt-2"><ErrorNote error={act.error} /></div>}
 
       <Dialog open={Boolean(action) || adding} onOpenChange={(open) => !open && close()}>
         <DialogContent>

@@ -31,7 +31,7 @@ export function Cases() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold">Cases</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Cases</h1>
         <p className="text-sm text-muted-foreground">Who owns each investigation and where it stands.</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -47,7 +47,7 @@ export function Cases() {
       {error ? (
         <ErrorNote error={error} retry={refetch} />
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card">
+        <div className="surface overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[44rem] text-sm">
               <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
@@ -69,9 +69,9 @@ export function Cases() {
                     </tr>
                   ))}
                 {visible.map((c) => (
-                  <tr key={c.id} className="border-t">
+                  <tr key={c.id} className="border-t transition-colors duration-150 hover:bg-muted/60">
                     <td className="px-3 py-2">
-                      <Link to={`/cases/${c.id}`} className="hit inline-flex items-center font-medium text-primary underline-offset-2 hover:underline">
+                      <Link to={`/cases/${c.id}`} className="hit inline-flex items-center font-medium link-draw text-primary">
                         {c.case_ref}
                       </Link>
                       <span className="block max-w-56 truncate text-xs text-muted-foreground">{c.title}</span>
@@ -96,7 +96,7 @@ export function Cases() {
                       </Empty>
                       {!data?.length && (
                         <p className="pb-6 text-center text-sm">
-                          <Link to="/" className="text-primary underline-offset-2 hover:underline">
+                          <Link to="/" className="link-draw text-primary">
                             Go to the priority queue
                           </Link>
                         </p>

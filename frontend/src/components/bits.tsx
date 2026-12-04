@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { AlertTriangle, ChevronRight, CircleAlert, Info } from 'lucide-react'
 import type { Band } from '@/api/types'
 import { bandLabel, statusLabel } from '@/lib/labels'
@@ -9,6 +9,7 @@ const BAND: Record<Band, string> = {
   medium: 'bg-warn-soft text-warn',
   low: 'bg-risk-soft text-risk',
 }
+export const BAND_STROKE: Record<Band, string> = { high: 'var(--ok)', medium: 'var(--warn)', low: 'var(--risk)' }
 
 const pill = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap'
 
@@ -16,26 +17,11 @@ const pill = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs fo
 export function BandBadge({ band, value }: { band: Band; value?: number }) {
   return (
     <span className={cn(pill, BAND[band])} title={`${bandLabel(band)} confidence`}>
+      <span className="size-1.5 rounded-full bg-current" aria-hidden />
       {bandLabel(band)}
       {value !== undefined ? ` · ${value.toFixed(2)}` : ''}
       <span className="sr-only"> confidence</span>
     </span>
-  )
-}
-
-/** Supporting detail stays one tap away instead of filling the screen. */
-export function Disclosure({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <details className="group rounded-md border">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-        <span className="flex items-center gap-1.5">
-          <ChevronRight className="size-4 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
-          {title}
-        </span>
-        {aside}
-      </summary>
-      <div className="border-t px-3 py-3">{children}</div>
-    </details>
   )
 }
 
@@ -67,16 +53,75 @@ const STATUS_TONE: Record<string, string> = {
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  return <span className={cn(pill, STATUS_TONE[status] ?? 'bg-secondary')}>{statusLabel(status)}</span>
+  // Keyed on the status so a change fades in: feedback that the action landed.
+  return (
+    <span key={status} className={cn(pill, 'enter-fade', STATUS_TONE[status] ?? 'bg-secondary')}>
+      {statusLabel(status)}
+    </span>
+  )
+}
+
+/** Confidence as a ring: the number in the middle, the band in its colour and its label. */
+export function ConfidenceRing({ band, value, size = 64 }: { band: Band; value: number; size?: number }) {
+  const radius = 26
+  const length = 2 * Math.PI * radius
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${bandLabel(band)} confidence, ${value.toFixed(2)}`}>
+      <svg viewBox="0 0 64 64" className="size-full -rotate-90">
+        <circle cx="32" cy="32" r={radius} fill="none" stroke="var(--muted)" strokeWidth="6" />
+        <circle
+          cx="32"
+          cy="32"
+          r={radius}
+          fill="none"
+          stroke={BAND_STROKE[band]}
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={length}
+          strokeDashoffset={length * (1 - value)}
+          style={{ transition: 'stroke-dashoffset 700ms var(--ease-enter), stroke 240ms var(--ease)' }}
+        />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center text-sm font-semibold tabular-nums">{value.toFixed(2)}</span>
+    </div>
+  )
 }
 
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'risk'; children: ReactNode }) {
   const Icon = tone === 'info' ? Info : AlertTriangle
-  const style = { info: 'border-border bg-muted', warn: 'border-warn/30 bg-warn-soft', risk: 'border-risk/30 bg-risk-soft' }[tone]
+  const style = { info: 'border-border bg-muted', warn: 'border-warn/25 bg-warn-soft', risk: 'border-risk/25 bg-risk-soft' }[tone]
   return (
-    <div role={tone === 'info' ? 'status' : 'alert'} className={cn('flex gap-2 rounded-md border px-3 py-2 text-sm', style)}>
+    <div role={tone === 'info' ? 'status' : 'alert'} className={cn('enter-drop flex gap-2 rounded-lg border px-3 py-2 text-sm', style)}>
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
       <div className="min-w-0">{children}</div>
+    </div>
+  )
+}
+
+/** Supporting detail stays one tap away, and opens by sliding rather than jumping. */
+export function Disclosure({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <div className="rounded-lg border bg-card">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors duration-150 hover:bg-muted/60"
+      >
+        <span className="flex items-center gap-1.5">
+          <ChevronRight className={cn('size-4 text-muted-foreground transition-transform duration-200 ease-ui', open && 'rotate-90')} aria-hidden />
+          {title}
+        </span>
+        {aside}
+      </button>
+      <div id={id} className="reveal" data-open={open}>
+        <div inert={!open}>
+          <div className="border-t px-3 py-3">{children}</div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -114,20 +159,9 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   )
 }
 
-export function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
-  return (
-    <section className="space-y-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold">{title}</h3>
-        {aside}
-      </div>
-      {children}
-    </section>
-  )
-}
-
 export function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
-  const button = 'rounded-md border px-3 py-1.5 text-sm disabled:text-muted-foreground disabled:opacity-60'
+  const button =
+    'rounded-md border bg-card px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-muted disabled:text-muted-foreground disabled:opacity-60 disabled:hover:bg-card'
   return (
     <nav aria-label="Pagination" className="flex items-center justify-between gap-2 border-t px-3 py-2 text-sm">
       <span className="text-muted-foreground">
@@ -142,5 +176,37 @@ export function Pager({ page, pages, onPage }: { page: number; pages: number; on
         </button>
       </div>
     </nav>
+  )
+}
+
+/** A two- or three-way choice. The selected segment is filled; the others answer on hover. */
+export function Segmented<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string
+  value: T
+  onChange: (value: T) => void
+  options: { value: T; label: ReactNode }[]
+}) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex rounded-lg border bg-card p-0.5 shadow-card">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-[background-color,color,transform] duration-150 ease-ui active:scale-[.97]',
+            value === option.value ? 'bg-ink font-medium text-white' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
   )
 }

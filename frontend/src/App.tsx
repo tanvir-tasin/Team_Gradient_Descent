@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Toaster } from 'sonner'
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { ApiError } from '@/api/client'
 import { AuthProvider, useAuth } from '@/auth/AuthContext'
@@ -39,6 +40,7 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <TooltipProvider>
+            <Toaster position="bottom-right" richColors closeButton duration={2800} />
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route element={<SignedIn />}>
