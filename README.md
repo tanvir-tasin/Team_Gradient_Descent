@@ -95,7 +95,7 @@ CI runs the tests, a clean Compose start, the smoke test and the dashboard check
 
 | Document | Content |
 |---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Diagram, services, data flow, key decisions |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [PDF](docs/ARCHITECTURE.pdf) | Diagram, services, data flow, key decisions; the PDF is the four-page visual version |
 | [docs/INTELLIGENCE.md](docs/INTELLIGENCE.md) | The roles, the fusion policy, the confidence formula, validation |
 | [docs/DATA_NOTE.md](docs/DATA_NOTE.md) | How history was extended, data quirks handled, assumptions, limits |
 | [docs/RESPONSIBLE_DESIGN.md](docs/RESPONSIBLE_DESIGN.md) | Human-review boundaries, false positives, wording, privacy |

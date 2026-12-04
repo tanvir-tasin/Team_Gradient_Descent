@@ -10,3 +10,4 @@ htmlcov/
 docs/load-test/*.html
 node_modules/
 frontend/dist/
+docs/architecture.html
