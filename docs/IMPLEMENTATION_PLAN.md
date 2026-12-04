@@ -503,7 +503,7 @@ Every response carries `policy_version`, `as_of` and `generated_at`. FastAPI pub
 
 ## 11. Scenario replay
 
-`reset` restores the seeded baseline. Each replay ingests through the normal ingest code, moves the replay clock, and triggers one scoring run.
+`reset` restores the seeded baseline. Each replay ingests through the normal ingest code, moves the replay clock, and triggers one scoring run. A replay restores the baseline first unless told not to, so it gives the same result every time; several ids replay together on that one baseline.
 
 | Scenario | Steps | Must show |
 |---|---|---|

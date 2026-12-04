@@ -1,4 +1,4 @@
-.PHONY: up down reset health logs ps test test-integration evaluate lint format typecheck load-invalid
+.PHONY: up down reset health logs ps test test-integration evaluate smoke replay reset-data lint format typecheck load-invalid
 
 PY := .venv/bin/python
 
@@ -34,6 +34,15 @@ test-integration: ## Run all tests, including database tests, against a throwawa
 	cd backend && RUN_INTEGRATION=1 POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=55432 POSTGRES_USER=test \
 		POSTGRES_PASSWORD=test POSTGRES_DB=test ../$(PY) -m pytest -q; \
 		status=$$?; docker rm -f nrw-test-db >/dev/null; exit $$status
+
+smoke:         ## Check a running stack end to end (baseline, B, C, B+C, invalid ingest, reset)
+	@python3 scripts/smoke.py
+
+replay:        ## Replay scenarios on a clean baseline, e.g. make replay S="b c"
+	@docker compose exec -T api python -m app.cli replay $(S)
+
+reset-data:    ## Restore the baseline data
+	@docker compose exec -T api python -m app.cli reset
 
 load-invalid:  ## Run samples/invalid_ingest.csv through ingest to show rejection and logging
 	@docker compose exec -T api python -m app.cli run-invalid
