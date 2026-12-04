@@ -7,6 +7,7 @@ from typing import Annotated
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.auth.security import AuthConfigError, decode_access_token
@@ -42,7 +43,13 @@ def current_user(
         raise HTTPException(503, {"code": "auth_not_configured", "message": str(exc)}) from exc
     except jwt.PyJWTError as exc:
         raise _unauthorized("Your session is invalid or has expired.") from exc
-    user = db.get(AppUser, claims["sub"])
+    try:
+        user = db.get(AppUser, claims["sub"])
+    except OperationalError:
+        # Database unreachable. The token is signed and unexpired, so accept its claims for
+        # now: this is what lets the read-only queue stay up during an outage.
+        db.rollback()
+        return User(claims["sub"], claims["sub"], str(claims.get("role", "")))
     if user is None or not user.is_active:
         raise _unauthorized("This account is not active.")
     # The role is read from the database, not from the token, so a role change applies at once.

@@ -37,7 +37,8 @@ def _latest(session: Session) -> RankingSnapshot | None:
     ).first()
 
 
-def _publish_metrics(response: ScoringResponse) -> None:
+def publish_queue_gauges(response: ScoringResponse) -> None:
+    """Gauges describe the queue as it stands, so they can be set from any stored ranking."""
     FALLBACK_ACTIVE.set(1 if response.ranker == "fallback" else 0)
     for band in ("high", "medium", "low"):
         QUEUE_ITEMS.labels(band).set(sum(i.confidence_band == band for i in response.items))
@@ -49,6 +50,11 @@ def _publish_metrics(response: ScoringResponse) -> None:
             default=0.0,
         )
         ROLE_STATUS.labels(role).set(worst)
+
+
+def _publish_metrics(response: ScoringResponse) -> None:
+    publish_queue_gauges(response)
+    # Counters record what happened in this run.
     for item in response.items:
         for conflict in item.conflicts:
             FUSION_CONFLICTS.labels(conflict.code).inc()
@@ -62,6 +68,8 @@ def _compute(session: Session, trigger: str) -> ScoringResponse:
     started = time.perf_counter()
     request = build_request(session)
     try:
+        if get_state(session).force_fallback:
+            raise client.IntelligenceUnavailable("forced_by_fault_switch")
         response = client.score(request)
     except client.IntelligenceUnavailable as exc:
         log.warning("scoring.fallback_activated", reason=str(exc), trigger=trigger)
@@ -95,7 +103,12 @@ def current_ranking(session: Session, trigger: str = "read") -> dict[str, Any]:
             snapshot is not None
             and snapshot.data_version == state.data_version
             and snapshot.as_of == state.as_of
-            and not (snapshot.ranker == "fallback" and client.breaker.allows())
+            # A fallback ranking is retried once the breaker allows, unless fallback is forced.
+            and not (
+                snapshot.ranker == "fallback"
+                and client.breaker.allows()
+                and not state.force_fallback
+            )
         )
 
     if fresh(latest):

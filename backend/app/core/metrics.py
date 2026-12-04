@@ -32,3 +32,8 @@ CASE_TRANSITIONS = Counter(
     "case_transitions_total", "Case status changes", ["from_status", "to_status"]
 )
 CASES_OPEN = Gauge("cases_by_status", "Cases in each status", ["status"])
+DATABASE_UP = Gauge("database_up", "1 if the last database call from the api worked")
+STALE_SNAPSHOTS_SERVED = Counter(
+    "stale_snapshots_served_total",
+    "Queue reads answered from the in-memory copy during a database outage",
+)

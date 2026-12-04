@@ -36,6 +36,11 @@ class SystemState(Base):
     global_ingest_status: Mapped[str] = mapped_column(String(16), default="ok")
     # Bumped on every accepted change, so a stored ranking can be checked for freshness.
     data_version: Mapped[int] = mapped_column(BigId, default=0, server_default="0")
+    # Demo fault switches (admin only, DEMO_MODE only).
+    disabled_roles: Mapped[list[str]] = mapped_column(
+        ARRAY(String(32)), default=list, server_default="{}"
+    )
+    force_fallback: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now(), onupdate=func.now())
 
 
@@ -334,3 +339,13 @@ class CaseEvent(Base):
     recorded_at: Mapped[datetime] = mapped_column(TS)  # wall clock
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64))
+
+
+class EvaluationResult(Base):
+    """Offline evaluation output (the ablation study), stored so Grafana can chart it."""
+
+    __tablename__ = "evaluation_result"
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now(), onupdate=func.now())

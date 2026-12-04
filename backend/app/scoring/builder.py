@@ -196,5 +196,5 @@ def build_request(session: Session, disabled_roles: list[str] | None = None) -> 
             for c in session.scalars(select(Crew).order_by(Crew.crew_id))
         ],
         global_ingest_status=state.global_ingest_status,
-        disabled_roles=disabled_roles or [],
+        disabled_roles=sorted({*(disabled_roles or []), *(state.disabled_roles or [])}),
     )

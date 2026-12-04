@@ -2,9 +2,20 @@
 
 import logging
 import sys
-from typing import TextIO
+from collections.abc import MutableMapping
+from typing import Any, TextIO
 
 import structlog
+
+from app.core.redaction import mask_pii
+
+
+def _redact(_: Any, __: str, event: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
+    """Mask phone numbers and e-mail addresses in every string that is about to be logged."""
+    for key, value in event.items():
+        if isinstance(value, str) and key not in ("ts", "request_id"):
+            event[key] = mask_pii(value)
+    return event
 
 
 def configure_logging(service: str, level: str = "INFO", stream: TextIO = sys.stdout) -> None:
@@ -18,6 +29,7 @@ def configure_logging(service: str, level: str = "INFO", stream: TextIO = sys.st
             structlog.processors.TimeStamper(fmt="iso", utc=True, key="ts"),
             structlog.processors.StackInfoRenderer(),
             structlog.processors.format_exc_info,
+            _redact,
             structlog.processors.JSONRenderer(),
         ],
         wrapper_class=structlog.make_filtering_bound_logger(logging.getLevelName(level.upper())),

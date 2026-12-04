@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     crew_lead_password: SecretStr = SecretStr("")
     analyst_password: SecretStr = SecretStr("")
     admin_password: SecretStr = SecretStr("")
+    grafana_db_password: SecretStr = SecretStr("")
     data_pack_dir: Path = _default_data_pack_dir()
     max_upload_bytes: int = 5 * 1024 * 1024
     max_upload_rows: int = 50_000
