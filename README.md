@@ -1,0 +1,103 @@
+# Water Loss & Leak Prioritization Command Platform
+
+Team Gradient Descent · NSUCEC NeuraHack 2026 Final
+
+A decision-support platform for a city water utility's control room. It combines flow readings, pressure events, work orders and citizen reports into one ranked queue of what to investigate first, shows the evidence behind every rank, says how far each assessment can be trusted, and keeps working when a feed, a model or the database fails.
+
+It recommends. It never dispatches a crew, changes billing or operates a valve. Wording stays at "suspected loss" and "needs verification".
+
+> **Status:** the backend, intelligence, deployment, monitoring and tests are complete. The operator web UI is the remaining piece; until it lands, the API is used through its interactive documentation at `/docs`, the command line and Grafana.
+
+## Run it
+
+Prerequisites: Docker with Compose v2, `make`, `python3` and `curl`.
+
+```bash
+make up            # builds and starts everything; creates .env with random secrets on first run
+make smoke         # 30 end-to-end checks against the running stack
+make demo-logins   # prints the four demo usernames and their generated passwords
+```
+
+`make up` migrates the database, loads `Data_Pack/samples/`, extends the metric history, seeds the demo users and one demo case, and waits until every container is healthy.
+
+| What | Where |
+|---|---|
+| API and interactive docs | http://127.0.0.1:8000/docs (use **Authorize** with a demo login) |
+| Health | http://127.0.0.1:8000/health |
+| Grafana | http://127.0.0.1:3001 (user `admin`, password `GRAFANA_ADMIN_PASSWORD` in `.env`) |
+| Prometheus | http://127.0.0.1:9090 |
+
+If `POSTGRES_USER`, `POSTGRES_PASSWORD` or `POSTGRES_DB` are exported in your shell, Compose uses them instead of `.env` and the API cannot connect. Unset them first.
+
+## Demo: scenarios B and C
+
+Sign in as `admin` once and keep the token:
+
+```bash
+TOKEN=$(curl -s -d "username=admin&password=$(grep '^ADMIN_PASSWORD=' .env | cut -d= -f2-)" \
+  http://127.0.0.1:8000/api/v1/auth/token | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')
+api() { curl -s -H "Authorization: Bearer $TOKEN" "$@"; }
+```
+
+| Step | Command | What to look at |
+|---|---|---|
+| Baseline queue | `api http://127.0.0.1:8000/api/v1/priorities` | DMA-GUL-014 and DMA-MDP-007 lead, both high confidence, each with a suggested slot on the one free night crew |
+| One decision card | `api http://127.0.0.1:8000/api/v1/priorities/DMA-GUL-014` | Evidence, alternatives considered, what a person must decide, card in English, Bangla and Banglish |
+| **Scenario B** | `api -X POST http://127.0.0.1:8000/api/v1/scenarios/b/replay` | DMA-DHN-003 enters at rank 3 as report-driven suspicion: 10 reports become 4 distinct signals, low confidence, review required, verification first, no crew suggested |
+| **Scenario C** | `api -X POST http://127.0.0.1:8000/api/v1/scenarios/c/replay` | DMA-GUL-014 (stale) drops to medium and keeps its rank; DMA-MDP-007 (offline) drops to low and needs review; DMA-DHN-003 (live) is untouched |
+| B and C together | `api -X POST -H 'Content-Type: application/json' -d '{"ids":["b","c"]}' http://127.0.0.1:8000/api/v1/scenarios/replay` | Both sets of changes on one baseline |
+| Back to baseline | `api -X POST http://127.0.0.1:8000/api/v1/scenarios/reset` | |
+
+Each replay restores the baseline first, so it gives the same result every time. `make replay S="b c"` does the same from the command line. Scenarios A, D and E replay the same way.
+
+## Demo: resilience
+
+| Failure | Command | Result |
+|---|---|---|
+| Model service down | `make demo-intelligence-down`, read the queue, `make demo-intelligence-up` | Fallback ranker, every item marked for manual review, no crew suggested; recovers by itself in about 15 seconds |
+| Database down | `make demo-db-down`, read the queue, `make demo-db-up` | Queue stays up read-only from its last copy; writes get 503 with `Retry-After` |
+| One role down | `api -X POST -H 'Content-Type: application/json' -d '{"disabled_roles":["citizen"]}' http://127.0.0.1:8000/api/v1/admin/faults` | Remaining roles are fused; the gap is listed on every item |
+| Invalid ingest | `make load-invalid` | All 6 rows rejected with reason codes and logged |
+
+Details and observed results are in [docs/RESILIENCE.md](docs/RESILIENCE.md).
+
+## Tests and evidence
+
+```bash
+make test               # unit, property and golden tests; no database needed
+make test-integration   # everything, against a throwaway PostgreSQL
+make load-test          # writes docs/LOAD_TEST_REPORT.md
+make evaluate           # reruns the ablation study
+make validate           # checks patterns against the organizers' tags
+make check-dashboards   # runs every Grafana panel query
+```
+
+## Documentation
+
+| Document | Content |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Diagram, services, data flow, key decisions |
+| [docs/INTELLIGENCE.md](docs/INTELLIGENCE.md) | The roles, the fusion policy, the confidence formula, validation |
+| [docs/DATA_NOTE.md](docs/DATA_NOTE.md) | How history was extended, data quirks handled, assumptions, limits |
+| [docs/RESPONSIBLE_DESIGN.md](docs/RESPONSIBLE_DESIGN.md) | Human-review boundaries, false positives, wording, privacy |
+| [docs/RESILIENCE.md](docs/RESILIENCE.md) | The five failure conditions and how to reproduce each |
+| [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) | Health, logs, metrics, dashboards, alerts |
+| [docs/SECURITY.md](docs/SECURITY.md) | Measures in place, scan results, known gaps |
+| [docs/LOAD_TEST_REPORT.md](docs/LOAD_TEST_REPORT.md) | Method and results |
+| [docs/evaluation/ROLE_ABLATION.md](docs/evaluation/ROLE_ABLATION.md) | Ablation study |
+| [docs/evaluation/OFFLINE_VALIDATION.md](docs/evaluation/OFFLINE_VALIDATION.md) | Agreement with the organizers' labels |
+| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | The plan this was built from, with a requirement-by-requirement table |
+
+## Layout
+
+```
+backend/app/ingest/        validation, rejection log, history extension
+backend/app/intelligence/  the four roles, fusion policy, crew plan, explanations
+backend/app/scoring/       request builder, service client, fallback ranker, snapshots
+backend/app/cases/         case workflow and audit trail
+backend/app/scenarios/     scenario replay and reset
+backend/app/evaluation/    ablation study and offline validation
+monitoring/                Prometheus config and alert rules, Grafana dashboards
+scripts/, loadtest/        smoke test, dashboard check, load test
+Data_Pack/                 organizer data, unchanged
+```
