@@ -47,7 +47,7 @@ reset-data:    ## Restore the baseline data
 	@docker compose exec -T api python -m app.cli reset
 
 demo-logins:   ## Show the demo usernames and their generated passwords
-	@grep -E '^(COORDINATOR|CREW_LEAD|ANALYST|ADMIN)_PASSWORD=' .env | sed 's/_PASSWORD=/  /' | tr 'A-Z' 'a-z'
+	@grep -E '^(COORDINATOR|CREW_LEAD|ANALYST|ADMIN)_PASSWORD=' .env | sed -E 's/^([A-Z_]+)_PASSWORD=(.*)/\L\1\E  \2/'
 
 check-dashboards: ## Run every Grafana panel query and report errors or empty panels
 	@python3 scripts/check_dashboards.py
