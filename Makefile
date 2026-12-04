@@ -16,6 +16,7 @@ reset:         ## Stop containers and delete the database volume
 health:        ## Show readiness and per-component health
 	@curl -fsS http://127.0.0.1:8000/readyz && echo
 	@curl -fsS http://127.0.0.1:8000/health && echo
+	@echo "Operator UI: http://127.0.0.1:8080   (make demo-logins shows the passwords)"
 	@echo "Grafana: http://127.0.0.1:3001 (admin / GRAFANA_ADMIN_PASSWORD in .env)   Prometheus: http://127.0.0.1:9090"
 
 logs:

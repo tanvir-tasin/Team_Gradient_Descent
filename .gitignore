@@ -8,3 +8,5 @@ __pycache__/
 .coverage
 htmlcov/
 docs/load-test/*.html
+node_modules/
+frontend/dist/

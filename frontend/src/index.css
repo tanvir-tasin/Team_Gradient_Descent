@@ -1,0 +1,148 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "leaflet/dist/leaflet.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Three viewport tokens only: narrow 375, medium 768, wide 1280. */
+:root {
+  --vp-narrow: 375px;
+  --vp-medium: 768px;
+  --vp-wide: 1280px;
+
+  --radius: 0.5rem;
+  /* 60: neutral surfaces. 30: text and borders. 10: one accent. */
+  --background: oklch(0.985 0.002 250);
+  --foreground: oklch(0.21 0.02 255);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 255);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.02 255);
+  --primary: oklch(0.45 0.13 250);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.96 0.005 250);
+  --secondary-foreground: oklch(0.27 0.02 255);
+  --muted: oklch(0.965 0.004 250);
+  --muted-foreground: oklch(0.47 0.02 255);
+  --accent: oklch(0.95 0.02 250);
+  --accent-foreground: oklch(0.27 0.05 255);
+  --destructive: oklch(0.52 0.2 27);
+  --border: oklch(0.91 0.006 250);
+  --input: oklch(0.87 0.008 250);
+  --ring: oklch(0.55 0.13 250);
+
+  /* Status colours carry meaning and always appear with a text label, never alone. */
+  --ok: oklch(0.5 0.12 155);
+  --ok-soft: oklch(0.95 0.04 155);
+  --warn: oklch(0.52 0.12 70);
+  --warn-soft: oklch(0.95 0.05 85);
+  --risk: oklch(0.5 0.18 27);
+  --risk-soft: oklch(0.95 0.03 27);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-risk: var(--risk);
+  --color-risk-soft: var(--risk-soft);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --font-sans: "Inter", "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-height: 100dvh;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+  }
+  /* Bangla needs more line height than Latin to keep its marks from colliding. */
+  :lang(bn) {
+    line-height: 1.8;
+  }
+}
+
+/* The page, never the shell, is width-capped. */
+.page {
+  width: 100%;
+  max-width: var(--vp-wide);
+  margin-inline: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Touch targets: at least 44 x 44 on phones and on any coarse pointer. */
+@media (max-width: 767.98px), (pointer: coarse) {
+  button,
+  [role="tab"],
+  [role="switch"],
+  [role="combobox"],
+  input,
+  textarea,
+  a.hit {
+    min-height: 44px;
+  }
+  button:not(.w-full),
+  [role="tab"] {
+    min-width: 44px;
+  }
+  [role="switch"] {
+    min-height: 0; /* the switch keeps its shape; its label row is the 44px target */
+  }
+}
+
+.leaflet-container {
+  font-family: inherit;
+  background: var(--muted);
+}
+
+/* Rank number drawn on top of a map marker: plain text, no tooltip bubble. */
+.leaflet-tooltip.rank-label {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 0;
+  pointer-events: none;
+}
+.leaflet-tooltip.rank-label::before {
+  display: none;
+}
