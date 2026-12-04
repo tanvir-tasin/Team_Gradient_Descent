@@ -44,7 +44,7 @@ Only 25 points are for models. The live demo is scenario B or C, chosen by the j
 | Only 3 pressure sensors exist (GUL-014, MDP-007, DHN-003). | 5 of 8 DMAs have no pressure coverage. "No sensor" is a separate state from "stale". |
 | There is no pressure time series, only 3 events with a severity label. | "Pressure vs demand" regression is not possible. The hydraulic role uses event severity, recency, work-order age and feed status. |
 | `jsonschema` accepts `not-a-timestamp` for `format: date-time` unless a `FormatChecker` is passed. | Validation must enable format checking. |
-| Of the 6 rows in `invalid_ingest.csv`, the schema rejects 4. An unknown DMA and an empty `dma_id` both pass the schema. | A referential check against `dma_master` is required as a second layer. |
+| Of the 6 rows in `invalid_ingest.csv`, the schema alone rejects 4. An unknown DMA passes it, and so does an empty `dma_id` unless empty cells are treated as missing. | A referential check against `dma_master` is required as a second layer. |
 | Character n-gram TF-IDF cosine between `RPT-B-0001` (Bangla) and its flagged duplicate `RPT-B-0003` (English) is **0.06**. | Text similarity alone cannot deduplicate across languages. A language-independent grouping step is required. |
 | Bangla text is NFC throughout. Reports and gazetteer use the same encoding of ড়. Both বেড়িবাঁধ and বেড়িবাধ are in the aliases. | NFC normalization plus digit mapping is enough. No external Bangla normalizer is needed. |
 | `RPT-1010` and `RPT-1020` are Banglish labelled `en`. `RPT-1003` is Bangla labelled `mixed`. | The `language` column is stored but not trusted. Language is detected. |
@@ -207,10 +207,10 @@ Expected result for `samples/invalid_ingest.csv` (**verified**): 6 of 6 rejected
 |---|---|---|
 | 2 | `minimum:metered_consumption_kl` (−50.0) | schema |
 | 3 | `format:ts` (`not-a-timestamp`) | schema with format checker |
-| 4 | `dma_id:not_in_master` (`DMA-XXX-999`) | referential |
+| 4 | `not_in_master:dma_id` (`DMA-XXX-999`) | referential |
 | 5 | `enum:data_quality_flags` (`unknown_flag`) | schema |
 | 6 | `not_a_number:metered_consumption_kl` (`abc`) | coercion |
-| 7 | `dma_id:not_in_master` (empty) | referential |
+| 7 | `required:dma_id` (empty) | schema, after empty cells are treated as missing |
 
 Known quirks, each with its handling:
 

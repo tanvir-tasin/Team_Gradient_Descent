@@ -1,4 +1,4 @@
-.PHONY: up down reset health logs ps test lint format typecheck
+.PHONY: up down reset health logs ps test test-integration lint format typecheck load-invalid
 
 PY := .venv/bin/python
 
@@ -25,6 +25,18 @@ ps:
 
 test:
 	cd backend && ../$(PY) -m pytest -q
+
+test-integration: ## Run all tests, including database tests, against a throwaway PostgreSQL
+	@docker rm -f nrw-test-db >/dev/null 2>&1 || true
+	@docker run -d --name nrw-test-db -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test \
+		-e POSTGRES_DB=test -p 127.0.0.1:55432:5432 --tmpfs /var/lib/postgresql postgres:18-alpine >/dev/null
+	@until docker exec nrw-test-db pg_isready -U test -d test >/dev/null 2>&1; do sleep 1; done; sleep 1
+	cd backend && RUN_INTEGRATION=1 POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=55432 POSTGRES_USER=test \
+		POSTGRES_PASSWORD=test POSTGRES_DB=test ../$(PY) -m pytest -q; \
+		status=$$?; docker rm -f nrw-test-db >/dev/null; exit $$status
+
+load-invalid:  ## Run samples/invalid_ingest.csv through ingest to show rejection and logging
+	@docker compose exec -T api python -m app.cli run-invalid
 
 lint:
 	cd backend && ../$(PY) -m ruff check . && ../$(PY) -m ruff format --check .
