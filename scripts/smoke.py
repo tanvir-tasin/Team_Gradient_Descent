@@ -4,7 +4,8 @@
     python3 scripts/smoke.py [http://127.0.0.1:8000]
 
 Walks the pre-demo checklist items that can be automated: baseline queue, scenarios B and C
-alone and together, invalid ingest, and reset. Exits non-zero on the first failure.
+alone and together, scenario E with its case, invalid ingest, a role going down, the fallback
+ranker, health, metrics and reset. Exits non-zero on the first failure.
 """
 
 import json
@@ -121,6 +122,22 @@ check("E: work order closure closes the linked case", e["steps"][0]["case_closed
 audit = call("GET", "/api/v1/cases/1/audit")
 check("E: closure is in the audit trail and the chain verifies", (audit["events"][-1]["event_type"], audit["chain"]["valid"]), ("closed_by_work_order_update", True))
 check("E: rank refreshes", rows(e, "watch")["DMA-GUL-014"]["rank"], 2)
+
+call("POST", "/api/v1/scenarios/reset", b"")
+call("POST", "/api/v1/admin/faults", json.dumps({"disabled_roles": ["citizen"]}).encode())
+queue = call("GET", "/api/v1/priorities")
+check("one role down: remaining roles are fused and the gap is shown", (queue["ranker"], queue["disabled_roles"]), ("primary", ["citizen"]))
+check("one role down: nothing is high confidence, everything is reviewed", all(i["review_required"] and i["confidence_band"] != "high" for i in queue["items"]), True)
+call("POST", "/api/v1/admin/faults", json.dumps({"force_fallback": True}).encode())
+queue = call("GET", "/api/v1/priorities")
+check("model unavailable: fallback ranker with manual review", (queue["ranker"], queue["manual_review_required"]), ("fallback", True))
+check("model unavailable: no crew is suggested", [i["suggested_crew"] for i in queue["items"] if i["suggested_crew"]], [])
+call("POST", "/api/v1/admin/faults", b"{}")
+check("faults cleared: primary ranker is back", call("GET", "/api/v1/priorities")["ranker"], "primary")
+health = call("GET", "/health")
+check("health reports each component and role", (health["status"], sorted(health["roles"])), ("ok", ["citizen", "hydraulic", "impact", "temporal"]))
+metrics = urllib.request.urlopen(BASE + "/metrics", timeout=10).read().decode()  # noqa: S310
+check("metrics are exposed", all(name in metrics for name in ("fallback_active", "ingest_rejections_total", "fusion_conflicts_total", "case_transitions_total")), True)
 
 call("POST", "/api/v1/scenarios/reset", b"")
 queue = call("GET", "/api/v1/priorities")

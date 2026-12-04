@@ -1,4 +1,4 @@
-.PHONY: up down reset health logs ps test test-integration evaluate smoke replay reset-data demo-logins lint format typecheck load-invalid
+.PHONY: up down reset health logs ps test test-integration evaluate smoke replay reset-data demo-logins check-dashboards dashboards demo-intelligence-down demo-intelligence-up demo-db-down demo-db-up lint format typecheck load-invalid
 
 PY := .venv/bin/python
 
@@ -16,6 +16,7 @@ reset:         ## Stop containers and delete the database volume
 health:        ## Show readiness and per-component health
 	@curl -fsS http://127.0.0.1:8000/readyz && echo
 	@curl -fsS http://127.0.0.1:8000/health && echo
+	@echo "Grafana: http://127.0.0.1:3001 (admin / GRAFANA_ADMIN_PASSWORD in .env)   Prometheus: http://127.0.0.1:9090"
 
 logs:
 	docker compose logs -f --tail=100
@@ -46,6 +47,24 @@ reset-data:    ## Restore the baseline data
 
 demo-logins:   ## Show the demo usernames and their generated passwords
 	@grep -E '^(COORDINATOR|CREW_LEAD|ANALYST|ADMIN)_PASSWORD=' .env | sed 's/_PASSWORD=/  /' | tr 'A-Z' 'a-z'
+
+check-dashboards: ## Run every Grafana panel query and report errors or empty panels
+	@python3 scripts/check_dashboards.py
+
+dashboards:    ## Regenerate the Grafana dashboards from monitoring/grafana/build_dashboards.py
+	@python3 monitoring/grafana/build_dashboards.py
+
+demo-intelligence-down: ## Resilience demo: stop the model service (queue switches to the fallback ranker)
+	docker compose stop intelligence
+
+demo-intelligence-up:   ## Bring the model service back (queue recovers by itself within about 15 s)
+	docker compose start intelligence
+
+demo-db-down:  ## Resilience demo: stop the database (queue stays up read-only, writes get 503)
+	docker compose stop db
+
+demo-db-up:    ## Bring the database back
+	docker compose start db
 
 load-invalid:  ## Run samples/invalid_ingest.csv through ingest to show rejection and logging
 	@docker compose exec -T api python -m app.cli run-invalid
