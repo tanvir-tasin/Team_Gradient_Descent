@@ -1,5 +1,6 @@
-// Pattern 3, Form (auth). The first screen shows the product itself, not a slogan: a still of
-// the ranked queue stands beside the form. It enters once on load and then stays put.
+// Pattern 3, Form (auth): one centred card, one task.
+// Colours are the team palette, used flat: mint ground, cream card, deep blue for ink and
+// the action, sky blue for the waves. No gradients.
 
 import { useRef, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
@@ -9,10 +10,9 @@ import { useGSAP } from '@gsap/react'
 import { useAuth } from '@/auth/AuthContext'
 import type { Role } from '@/api/types'
 import { roleLabel } from '@/lib/labels'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+
+const PALETTE = { deep: '#3368A0', sky: '#66A3BF', mint: '#C8DFDB', cream: '#F2EFE7', ink: '#1D3B5C', soft: '#4B6785' }
 
 const USERS: { username: string; role: Role }[] = [
   { username: 'coordinator', role: 'coordinator' },
@@ -21,12 +21,9 @@ const USERS: { username: string; role: Role }[] = [
   { username: 'admin', role: 'admin' },
 ]
 
-// A still of the real queue, from the starter data.
-const PREVIEW = [
-  { rank: 1, name: 'Mohammadpur Beribadh', note: 'Suspected physical loss', score: 78.7, tone: 'bg-emerald-400' },
-  { rank: 2, name: 'Mirpur-10 Block A', note: 'Loss on top of higher demand', score: 78.4, tone: 'bg-emerald-400' },
-  { rank: 3, name: 'Dhanmondi Rd 27 West', note: 'Report-driven suspicion', score: 8.5, tone: 'bg-rose-400' },
-]
+const field =
+  'h-12 w-full rounded-xl border bg-white px-4 text-base outline-none transition-[border-color,box-shadow] duration-150 ' +
+  'border-[#C8DFDB] text-[#1D3B5C] placeholder:text-[#4B6785]/60 focus:border-[#3368A0] focus:ring-[3px] focus:ring-[#66A3BF]/35'
 
 export function Login() {
   const { user, signIn } = useAuth()
@@ -38,16 +35,16 @@ export function Login() {
   const [shake, setShake] = useState(0)
   const root = useRef<HTMLDivElement>(null)
 
-  // One entrance, on load: the name first, then what to do. Skipped under reduced motion.
+  // One entrance on load, then everything stands still. Skipped under reduced motion.
   useGSAP(
     () => {
       const mm = gsap.matchMedia()
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         const ease = 'power3.out'
-        gsap.from('[data-brand] > *', { y: 16, opacity: 0, duration: 0.7, stagger: 0.08, ease })
-        gsap.from('[data-row]', { y: 18, opacity: 0, duration: 0.6, stagger: 0.09, delay: 0.25, ease })
-        gsap.from('[data-meter]', { scaleX: 0, transformOrigin: 'left', duration: 0.9, stagger: 0.09, delay: 0.5, ease })
-        gsap.from('[data-form] > *', { y: 12, opacity: 0, duration: 0.52, stagger: 0.06, delay: 0.15, ease })
+        gsap.from('[data-wave]', { yPercent: 60, duration: 1.1, stagger: 0.12, ease })
+        gsap.from('[data-ring]', { scale: 0.6, opacity: 0, transformOrigin: 'center', duration: 1.2, stagger: 0.14, ease })
+        gsap.from('[data-card]', { y: 20, opacity: 0, duration: 0.7, delay: 0.1, ease })
+        gsap.from('[data-card] [data-step]', { y: 10, opacity: 0, duration: 0.5, stagger: 0.06, delay: 0.3, ease })
       })
       return () => mm.revert()
     },
@@ -76,66 +73,51 @@ export function Login() {
   }
 
   return (
-    <div ref={root} className="grid min-h-dvh w-full lg:grid-cols-[1.1fr_1fr]">
-      {/* Brand panel: a band on phones, half the screen on desktop. */}
-      <aside className="relative isolate overflow-hidden bg-ink px-6 py-8 text-white lg:flex lg:flex-col lg:justify-between lg:px-14 lg:py-12">
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10"
-          style={{
-            background:
-              'radial-gradient(40rem 26rem at 12% 0%, oklch(0.5 0.13 230 / 0.55), transparent 65%), radial-gradient(34rem 24rem at 100% 100%, oklch(0.55 0.11 195 / 0.4), transparent 60%)',
-          }}
-        />
-        <svg aria-hidden className="absolute inset-0 -z-10 size-full opacity-[0.07]">
-          <defs>
-            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-              <path d="M40 0H0V40" fill="none" stroke="white" strokeWidth="1" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#grid)" />
+    <div
+      ref={root}
+      className="relative isolate flex min-h-dvh w-full items-center justify-center overflow-hidden px-4 py-10"
+      style={{ background: PALETTE.mint, backgroundImage: 'none', color: PALETTE.ink }}
+    >
+      {/* Ripples behind the card: thin rings, as from one drop. */}
+      <svg aria-hidden viewBox="0 0 800 800" className="pointer-events-none absolute top-1/2 left-1/2 -z-10 size-[150vmin] max-w-none -translate-x-1/2 -translate-y-1/2">
+        {[150, 230, 310, 390].map((r, index) => (
+          <circle key={r} data-ring cx="400" cy="400" r={r} fill="none" stroke={index % 2 ? PALETTE.sky : PALETTE.cream} strokeOpacity={index % 2 ? 0.45 : 0.9} strokeWidth="2" />
+        ))}
+      </svg>
+
+      {/* The palette's own stacked bands, as flat waves along the bottom. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[24vh] min-h-28">
+        {/* A paler tint of the mint, so the cream card stays distinct where it overlaps. */}
+        <svg data-wave viewBox="0 0 1440 240" preserveAspectRatio="none" className="absolute inset-0 size-full">
+          <path fill="#DDEBE8" d="M0 80C240 20 480 20 720 80S1200 140 1440 80V240H0Z" />
         </svg>
+        <svg data-wave viewBox="0 0 1440 240" preserveAspectRatio="none" className="absolute inset-0 size-full">
+          <path fill={PALETTE.sky} d="M0 140C240 95 480 95 720 140S1200 185 1440 140V240H0Z" />
+        </svg>
+        <svg data-wave viewBox="0 0 1440 240" preserveAspectRatio="none" className="absolute inset-0 size-full">
+          <path fill={PALETTE.deep} d="M0 195C240 165 480 165 720 195S1200 225 1440 195V240H0Z" />
+        </svg>
+      </div>
 
-        <div data-brand className="space-y-3 lg:space-y-5">
-          <div className="flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20">
-              <Droplets className="size-5" aria-hidden />
+      <main className="w-full max-w-[26rem]">
+        <form
+          onSubmit={submit}
+          noValidate
+          data-card
+          className="rounded-3xl px-6 py-8 sm:px-9 sm:py-10"
+          style={{ background: PALETTE.cream, boxShadow: '0 1px 2px rgb(29 59 92 / 0.06), 0 24px 48px -20px rgb(29 59 92 / 0.28)' }}
+        >
+          <div data-step className="flex flex-col items-center text-center">
+            <span className="grid size-14 place-items-center rounded-2xl text-white" style={{ background: PALETTE.deep }}>
+              <Droplets className="size-7" aria-hidden />
             </span>
-            <span className="text-sm font-medium tracking-wide text-white/80">Leak Prioritization</span>
-          </div>
-          <h1 className="max-w-md text-2xl font-semibold tracking-tight text-balance lg:text-4xl lg:leading-[1.1]">
-            Know which leak to send the crew to first.
-          </h1>
-          <p className="hidden max-w-sm text-white/70 lg:block">Ranked, explained, and honest about what it does not know.</p>
-        </div>
-
-        <ul className="mt-10 hidden max-w-md space-y-2.5 lg:block" aria-label="Preview of the priority queue">
-          {PREVIEW.map((row) => (
-            <li key={row.rank} data-row className="flex items-center gap-3 rounded-xl bg-white/[0.07] px-4 py-3 ring-1 ring-white/10 backdrop-blur-sm">
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white/10 text-sm font-semibold tabular-nums">{row.rank}</span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-sm font-medium">{row.name}</span>
-                  <span className="text-sm tabular-nums text-white/70">{row.score.toFixed(1)}</span>
-                </span>
-                <span className="mt-0.5 block truncate text-xs text-white/60">{row.note}</span>
-                <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/10">
-                  <span data-meter className={cn('block h-full rounded-full', row.tone)} style={{ width: `${Math.max(6, row.score)}%` }} />
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </aside>
-
-      <main className="flex items-center justify-center px-5 py-10 lg:px-10">
-        <form onSubmit={submit} noValidate data-form className="w-full max-w-sm space-y-6">
-          <div>
-            <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Choose a role, then enter its password.</p>
+            <h1 className="mt-4 text-2xl font-semibold tracking-tight">Leak Prioritization</h1>
+            <p className="mt-1 text-sm" style={{ color: PALETTE.soft }}>
+              Sign in to the command platform
+            </p>
           </div>
 
-          <div role="group" aria-label="Role" className="grid grid-cols-2 gap-2">
+          <div data-step role="group" aria-label="Role" className="mt-7 grid grid-cols-2 gap-2">
             {USERS.map((option) => {
               const active = username === option.username
               return (
@@ -148,10 +130,10 @@ export function Login() {
                     setError(null)
                   }}
                   className={cn(
-                    'min-h-11 rounded-lg border px-3 py-2 text-left text-sm transition-[background-color,border-color,color,transform,box-shadow] duration-150 ease-ui active:scale-[.985]',
+                    'min-h-11 rounded-xl border px-3 py-2 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 ease-ui active:scale-[.985]',
                     active
-                      ? 'border-primary bg-accent font-medium text-accent-foreground shadow-card'
-                      : 'bg-card text-muted-foreground hover:border-input hover:text-foreground [@media(hover:hover)]:hover:-translate-y-px',
+                      ? 'border-[#3368A0] bg-[#3368A0] text-white'
+                      : 'border-[#C8DFDB] bg-white text-[#4B6785] hover:border-[#66A3BF] hover:text-[#1D3B5C] [@media(hover:hover)]:hover:-translate-y-px',
                   )}
                 >
                   {roleLabel(option.role)}
@@ -160,15 +142,19 @@ export function Login() {
             })}
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="username">Username</Label>
-            <Input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} className="h-11" />
+          <div data-step className="mt-5 space-y-1.5">
+            <label htmlFor="username" className="text-sm font-medium">
+              Username
+            </label>
+            <input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} className={field} />
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
+          <div data-step className="mt-4 space-y-1.5">
+            <label htmlFor="password" className="text-sm font-medium">
+              Password
+            </label>
             <div key={shake} className={cn('relative', shake > 0 && 'shake')}>
-              <Input
+              <input
                 id="password"
                 type={show ? 'text' : 'password'}
                 autoComplete="current-password"
@@ -179,36 +165,44 @@ export function Login() {
                 }}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? 'login-error' : undefined}
-                className="h-11 pr-11"
+                className={cn(field, 'pr-12', error && 'border-[#B3261E] focus:border-[#B3261E] focus:ring-[#B3261E]/20')}
               />
               <button
                 type="button"
                 onClick={() => setShow(!show)}
                 aria-label={show ? 'Hide password' : 'Show password'}
                 aria-pressed={show}
-                className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-[#4B6785] transition-colors duration-150 hover:text-[#1D3B5C]"
               >
-                {show ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                {show ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
               </button>
             </div>
             {error && (
-              <p id="login-error" role="alert" className="enter-drop text-sm text-risk">
+              <p id="login-error" role="alert" className="enter-drop text-sm text-[#B3261E]">
                 {error}
               </p>
             )}
           </div>
 
-          <Button type="submit" className="group h-11 w-full text-base" aria-busy={busy}>
-            {busy ? (
-              <>
-                <LoaderCircle className="animate-spin" aria-hidden /> Signing in
-              </>
-            ) : (
-              <>
-                Sign in <ArrowRight className="transition-transform duration-150 ease-ui group-hover:translate-x-[3px]" aria-hidden />
-              </>
-            )}
-          </Button>
+          {/* The action sits in the middle of the card. */}
+          <div data-step className="mt-8 flex justify-center">
+            <button
+              type="submit"
+              aria-busy={busy}
+              className="group inline-flex h-12 min-w-48 items-center justify-center gap-2 rounded-full bg-[#3368A0] px-8 text-base font-medium text-white transition-[transform,background-color,box-shadow] duration-150 ease-ui hover:bg-[#2A5786] active:translate-y-px active:scale-[.985] active:duration-[90ms] [@media(hover:hover)]:hover:-translate-y-px"
+              style={{ boxShadow: '0 10px 20px -10px rgb(51 104 160 / 0.7)' }}
+            >
+              {busy ? (
+                <>
+                  <LoaderCircle className="size-5 animate-spin" aria-hidden /> Signing in
+                </>
+              ) : (
+                <>
+                  Sign in <ArrowRight className="size-5 transition-transform duration-150 ease-ui group-hover:translate-x-[3px]" aria-hidden />
+                </>
+              )}
+            </button>
+          </div>
         </form>
       </main>
     </div>
