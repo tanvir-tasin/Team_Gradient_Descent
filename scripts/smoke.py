@@ -45,9 +45,13 @@ def call(method: str, path: str, body: bytes | None = None, content_type: str = 
 def upload(path: str, file: Path):
     boundary = "smokeboundary"
     body = (
-        f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{file.name}"\r\n'
-        "Content-Type: text/csv\r\n\r\n"
-    ).encode() + file.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
+        (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{file.name}"\r\n'
+            "Content-Type: text/csv\r\n\r\n"
+        ).encode()
+        + file.read_bytes()
+        + f"\r\n--{boundary}--\r\n".encode()
+    )
     return call("POST", path, body, f"multipart/form-data; boundary={boundary}")
 
 
@@ -76,14 +80,20 @@ except urllib.error.HTTPError as error:
     refused = error.code
 check("the API refuses callers who are not signed in", refused, 401)
 form = urllib.parse.urlencode({"username": "admin", "password": admin_password()}).encode()
-token = call("POST", "/api/v1/auth/token", form, "application/x-www-form-urlencoded")["access_token"]
+token = call("POST", "/api/v1/auth/token", form, "application/x-www-form-urlencoded")[
+    "access_token"
+]
 check("admin can sign in", bool(token), True)
 call("POST", "/api/v1/scenarios/reset", b"")
 
 queue = call("GET", "/api/v1/priorities")
 check("baseline ranker is primary", queue["ranker"], "primary")
 check("baseline top two", [i["dma_id"] for i in queue["items"][:2]], ["DMA-GUL-014", "DMA-MDP-007"])
-check("ranking factors are visible", sorted(queue["items"][0]["factor_breakdown"])[:3], ["citizen", "hydraulic", "impact"])
+check(
+    "ranking factors are visible",
+    sorted(queue["items"][0]["factor_breakdown"])[:3],
+    ["citizen", "hydraulic", "impact"],
+)
 card = call("GET", "/api/v1/priorities/DMA-GUL-014")["item"]
 check("card in three languages", sorted(card["explanation"]), ["banglish", "bn", "en"])
 case = queue["items"][0]["case"]
@@ -92,13 +102,23 @@ check(
     (case["owner"], case["sent_to"], case["next_step"], case["status"]),
     ("coordinator", "crew_lead_night", "acoustic_survey", "assigned"),
 )
-check("two risk pattern types with evidence", len({i["assessment"] for i in queue["items"]} - {"normal"}) >= 2, True)
+check(
+    "two risk pattern types with evidence",
+    len({i["assessment"] for i in queue["items"]} - {"normal"}) >= 2,
+    True,
+)
 
 b = rows(call("POST", "/api/v1/scenarios/b/replay", b""), "watch")
-check("B: report flood is rank 3, low confidence, review required", band(b["DMA-DHN-003"]), (3, "low", True))
+check(
+    "B: report flood is rank 3, low confidence, review required",
+    band(b["DMA-DHN-003"]),
+    (3, "low", True),
+)
 check("B: verification first", b["DMA-DHN-003"]["next_step"], "field_verification")
 citizen = call("GET", "/api/v1/priorities/DMA-DHN-003")["item"]["role_details"]["citizen"]
-check("B: 10 reports deduplicated to 4", (citizen["raw_count"], citizen["distinct_signals"]), (10, 4))
+check(
+    "B: 10 reports deduplicated to 4", (citizen["raw_count"], citizen["distinct_signals"]), (10, 4)
+)
 
 c = rows(call("POST", "/api/v1/scenarios/c/replay", b""), "watch")
 check("C: stale DMA is medium, rank held", band(c["DMA-GUL-014"]), (1, "medium", False))
@@ -106,40 +126,94 @@ check("C: offline DMA is low and needs review", band(c["DMA-MDP-007"]), (2, "low
 check("C: live DMA is unaffected", band(c["DMA-DHN-003"]), (4, "high", False))
 check("C: last live time is shown", c["DMA-GUL-014"]["frozen_since"][:16], "2025-12-01T14:32")
 
-bc = rows(call("POST", "/api/v1/scenarios/replay", json.dumps({"ids": ["b", "c"]}).encode()), "watch")
+bc = rows(
+    call("POST", "/api/v1/scenarios/replay", json.dumps({"ids": ["b", "c"]}).encode()), "watch"
+)
 check(
     "B+C together on one baseline",
     {d: band(i) for d, i in bc.items()},
-    {"DMA-DHN-003": (3, "low", True), "DMA-GUL-014": (1, "medium", False), "DMA-MDP-007": (2, "low", True)},
+    {
+        "DMA-DHN-003": (3, "low", True),
+        "DMA-GUL-014": (1, "medium", False),
+        "DMA-MDP-007": (2, "low", True),
+    },
 )
 
-invalid = upload("/api/v1/ingest/dma_metrics", ROOT / "Data_Pack" / "samples" / "invalid_ingest.csv")
+invalid = upload(
+    "/api/v1/ingest/dma_metrics", ROOT / "Data_Pack" / "samples" / "invalid_ingest.csv"
+)
 check("invalid ingest: all six rows rejected", (invalid["accepted"], invalid["rejected"]), (0, 6))
-check("invalid ingest: rejections are logged", len(call("GET", f"/api/v1/ingest/rejections?batch_id={invalid['batch_id']}")), 6)
+check(
+    "invalid ingest: rejections are logged",
+    len(call("GET", f"/api/v1/ingest/rejections?batch_id={invalid['batch_id']}")),
+    6,
+)
 
 e = call("POST", "/api/v1/scenarios/e/replay", b"")
 check("E: work order closure closes the linked case", e["steps"][0]["case_closed"], "CASE-0001")
 audit = call("GET", "/api/v1/cases/1/audit")
-check("E: closure is in the audit trail and the chain verifies", (audit["events"][-1]["event_type"], audit["chain"]["valid"]), ("closed_by_work_order_update", True))
+check(
+    "E: closure is in the audit trail and the chain verifies",
+    (audit["events"][-1]["event_type"], audit["chain"]["valid"]),
+    ("closed_by_work_order_update", True),
+)
 check("E: rank refreshes", rows(e, "watch")["DMA-GUL-014"]["rank"], 2)
 
 call("POST", "/api/v1/scenarios/reset", b"")
 call("POST", "/api/v1/admin/faults", json.dumps({"disabled_roles": ["citizen"]}).encode())
 queue = call("GET", "/api/v1/priorities")
-check("one role down: remaining roles are fused and the gap is shown", (queue["ranker"], queue["disabled_roles"]), ("primary", ["citizen"]))
-check("one role down: nothing is high confidence, everything is reviewed", all(i["review_required"] and i["confidence_band"] != "high" for i in queue["items"]), True)
+check(
+    "one role down: remaining roles are fused and the gap is shown",
+    (queue["ranker"], queue["disabled_roles"]),
+    ("primary", ["citizen"]),
+)
+check(
+    "one role down: nothing is high confidence, everything is reviewed",
+    all(i["review_required"] and i["confidence_band"] != "high" for i in queue["items"]),
+    True,
+)
 call("POST", "/api/v1/admin/faults", json.dumps({"force_fallback": True}).encode())
 queue = call("GET", "/api/v1/priorities")
-check("model unavailable: fallback ranker with manual review", (queue["ranker"], queue["manual_review_required"]), ("fallback", True))
-check("model unavailable: no crew is suggested", [i["suggested_crew"] for i in queue["items"] if i["suggested_crew"]], [])
+check(
+    "model unavailable: fallback ranker with manual review",
+    (queue["ranker"], queue["manual_review_required"]),
+    ("fallback", True),
+)
+check(
+    "model unavailable: no crew is suggested",
+    [i["suggested_crew"] for i in queue["items"] if i["suggested_crew"]],
+    [],
+)
 call("POST", "/api/v1/admin/faults", b"{}")
-check("faults cleared: primary ranker is back", call("GET", "/api/v1/priorities")["ranker"], "primary")
+check(
+    "faults cleared: primary ranker is back", call("GET", "/api/v1/priorities")["ranker"], "primary"
+)
 health = call("GET", "/health")
-check("health reports each component and role", (health["status"], sorted(health["roles"])), ("ok", ["citizen", "hydraulic", "impact", "temporal"]))
+check(
+    "health reports each component and role",
+    (health["status"], sorted(health["roles"])),
+    ("ok", ["citizen", "hydraulic", "impact", "temporal"]),
+)
 metrics = urllib.request.urlopen(BASE + "/metrics", timeout=10).read().decode()  # noqa: S310
-check("metrics are exposed", all(name in metrics for name in ("fallback_active", "ingest_rejections_total", "fusion_conflicts_total", "case_transitions_total")), True)
+check(
+    "metrics are exposed",
+    all(
+        name in metrics
+        for name in (
+            "fallback_active",
+            "ingest_rejections_total",
+            "fusion_conflicts_total",
+            "case_transitions_total",
+        )
+    ),
+    True,
+)
 
 call("POST", "/api/v1/scenarios/reset", b"")
 queue = call("GET", "/api/v1/priorities")
-check("reset restores the baseline", [(i["dma_id"], i["priority_score"]) for i in queue["items"][:2]], [("DMA-GUL-014", 78.7), ("DMA-MDP-007", 78.4)])
+check(
+    "reset restores the baseline",
+    [(i["dma_id"], i["priority_score"]) for i in queue["items"][:2]],
+    [("DMA-GUL-014", 78.7), ("DMA-MDP-007", 78.4)],
+)
 print(f"\nAll {checks} checks passed against {BASE}.")

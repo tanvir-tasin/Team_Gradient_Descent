@@ -20,6 +20,7 @@ from app.scoring.service import current_ranking
 
 log = get_logger("scenario")
 Step = Callable[[Session, Path], dict[str, Any]]
+_KEPT_ON_RESET = {"app_user", "evaluation_result"}
 
 
 def _rows(entity: str, name: str) -> Step:
@@ -141,8 +142,8 @@ def describe() -> list[dict[str, Any]]:
 
 def reset(session: Session) -> dict[str, Any]:
     """Wipe all operational data and reload the baseline from Data_Pack/samples."""
-    # Sign-in accounts are not operational data and survive a reset.
-    tables = ", ".join(t.name for t in Base.metadata.sorted_tables if t.name != "app_user")
+    # Sign-in accounts and stored evaluation results are not operational data; they survive.
+    tables = ", ".join(t.name for t in Base.metadata.sorted_tables if t.name not in _KEPT_ON_RESET)
     session.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))  # noqa: S608 (table names from our own models)
     session.add(SystemState(id=1))
     session.flush()

@@ -39,16 +39,24 @@ for path in sorted((ROOT / "monitoring" / "grafana" / "dashboards").glob("*.json
         error = None
         for index, target in enumerate(panel["targets"]):
             query = {**target, "refId": chr(65 + index), "intervalMs": 5000, "maxDataPoints": 500}
-            body = json.dumps({"queries": [query], "from": board["time"]["from"], "to": board["time"]["to"]}).encode()
+            body = json.dumps(
+                {"queries": [query], "from": board["time"]["from"], "to": board["time"]["to"]}
+            ).encode()
             request = urllib.request.Request(  # noqa: S310
-                BASE + "/api/ds/query", data=body, method="POST",
+                BASE + "/api/ds/query",
+                data=body,
+                method="POST",
                 headers={"Authorization": AUTH, "Content-Type": "application/json"},
             )
             try:
                 with urllib.request.urlopen(request, timeout=30) as reply:  # noqa: S310
                     result = json.load(reply)["results"][query["refId"]]
             except urllib.error.HTTPError as exc:
-                result = json.loads(exc.read() or b"{}").get("results", {}).get(query["refId"], {"error": f"HTTP {exc.code}"})
+                result = (
+                    json.loads(exc.read() or b"{}")
+                    .get("results", {})
+                    .get(query["refId"], {"error": f"HTTP {exc.code}"})
+                )
             if result.get("error"):
                 error = result["error"]
                 break

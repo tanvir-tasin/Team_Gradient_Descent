@@ -124,3 +124,14 @@ def test_logs_mask_phone_numbers_and_emails(capsys):
     line = capsys.readouterr().out
     assert "01712345678" not in line and "a@b.com" not in line
     assert "<phone>" in line and "<email>" in line and "DMA-GUL-014" in line
+
+
+def test_reset_keeps_accounts_and_evaluation_results(api, db):
+    from app.models import AppUser, EvaluationResult
+
+    db.merge(EvaluationResult(name="role_ablation", payload={"dedup": {"levels": {}}}))
+    db.commit()
+    assert api.post(f"{V1}/scenarios/reset").status_code == 200
+    db.expire_all()
+    assert db.get(EvaluationResult, "role_ablation") is not None
+    assert db.get(AppUser, "admin") is not None

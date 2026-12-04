@@ -27,17 +27,35 @@ def _panel(kind, title, x, y, w, h, targets, datasource, description="", **extra
 
 
 def prom(expr, legend="", instant=False):
-    return {"datasource": PROM, "expr": expr, "legendFormat": legend, "instant": instant, "range": not instant}
+    return {
+        "datasource": PROM,
+        "expr": expr,
+        "legendFormat": legend,
+        "instant": instant,
+        "range": not instant,
+    }
 
 
 def sql(query, fmt="table"):
-    return {"datasource": PG, "rawSql": query, "format": fmt, "rawQuery": True, "editorMode": "code"}
+    return {
+        "datasource": PG,
+        "rawSql": query,
+        "format": fmt,
+        "rawQuery": True,
+        "editorMode": "code",
+    }
 
 
 def row(title, y):
     global _next_id
     _next_id += 1
-    return {"id": _next_id, "type": "row", "title": title, "collapsed": False, "gridPos": {"x": 0, "y": y, "w": 24, "h": 1}}
+    return {
+        "id": _next_id,
+        "type": "row",
+        "title": title,
+        "collapsed": False,
+        "gridPos": {"x": 0, "y": y, "w": 24, "h": 1},
+    }
 
 
 def thresholds(*steps):
@@ -47,7 +65,9 @@ def thresholds(*steps):
 def stat(title, x, y, w, target, datasource=PROM, steps=None, mappings=None, unit="none", desc=""):
     defaults = {"unit": unit, "thresholds": thresholds(*(steps or [(None, "green")]))}
     if mappings:
-        defaults["mappings"] = [{"type": "value", "options": {str(k): {"text": v} for k, v in mappings.items()}}]
+        defaults["mappings"] = [
+            {"type": "value", "options": {str(k): {"text": v} for k, v in mappings.items()}}
+        ]
     return _panel(
         "stat", title, x, y, w, 4, [target], datasource, desc,
         fieldConfig={"defaults": defaults, "overrides": []},
@@ -184,4 +204,6 @@ analysis = dashboard(
 OUT.mkdir(exist_ok=True)
 for board in (operations, analysis):
     (OUT / f"{board['uid']}.json").write_text(json.dumps(board, indent=2) + "\n")
-    print(f"wrote {board['uid']}.json with {sum(p['type'] != 'row' for p in board['panels'])} panels")
+    print(
+        f"wrote {board['uid']}.json with {sum(p['type'] != 'row' for p in board['panels'])} panels"
+    )
