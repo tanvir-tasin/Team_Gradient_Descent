@@ -668,7 +668,7 @@ Nothing in the brief is left out. "Optional tier" items are built last.
 | Ranked queue with explicit factors (6) | `factor_breakdown` (section 8) |
 | Lower confidence or safe fallback on missing, late, conflicting data (6) | Confidence caps, conflict rules, fallback ranker |
 | Case workflow assign → act → resolve/escalate (6) | Section 9 |
-| Operator-facing application (6) | API now; UI in phase 8 |
+| Operator-facing application (6) | React UI in `frontend/`: queue (list, map, matrix), DMA record, cases, data review, overview, demo controls |
 | Meaningful AI / ML / NLP / statistics / optimization (6) | Robust statistics and CUSUM, Isolation Forest vote, trilingual NLP, log-odds fusion, assignment optimization |
 | Reproducible deploy, observability, resilience demo, load test (6, 11) | Sections 4, 12, 15, 16 |
 | Recommended: map or ward context (6) | `GET /map` |
