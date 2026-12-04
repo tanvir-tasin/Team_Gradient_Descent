@@ -73,6 +73,20 @@ ACTIONS: dict[str, Action] = {
 }
 
 
+# How a case is titled from the assessment it was opened on. Wording stays at "suspected".
+_TITLE = {
+    "suspected_physical_loss": "Suspected physical loss",
+    "loss_plus_demand": "Suspected loss with higher demand",
+    "emerging_drift": "Emerging night-flow drift",
+    "report_driven_suspicion": "Report-driven suspicion",
+    "hydraulic_stress_unconfirmed": "Hydraulic stress to verify",
+    "billing_artifact": "Billing artifact review",
+    "demand_surge": "Demand surge review",
+    "recovering": "Recovery check",
+    "unusual_pattern_unclassified": "Unusual pattern",
+}
+
+
 class CaseError(Exception):
     def __init__(self, code: str, message: str, status_code: int) -> None:
         super().__init__(message)
@@ -226,10 +240,9 @@ def create_case(
 
     case = Case(
         dma_id=dma_id,
-        title=(
-            title
-            or f"{item.get('assessment', 'investigation').replace('_', ' ').capitalize()} in {dma.name}"
-        )[:200],
+        title=(title or f"{_TITLE.get(item.get('assessment', ''), 'Investigation')} in {dma.name}")[
+            :200
+        ],
         status="new",
         owner=actor.username,
         next_step=next_step or item.get("next_step") or "dma_review",
