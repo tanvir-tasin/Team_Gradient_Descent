@@ -14,7 +14,7 @@ Prerequisites: Docker with Compose v2, `make`, `python3` and `curl`.
 ```bash
 make up            # builds and starts everything; creates .env with random secrets on first run
 make smoke         # 30 end-to-end checks against the running stack
-make demo-logins   # prints the four demo usernames and their generated passwords
+make demo-logins   # prints the demo usernames, the Grafana login and their generated passwords
 ```
 
 `make up` migrates the database, loads `Data_Pack/samples/`, extends the metric history, seeds the demo users and one demo case, and waits until every container is healthy.
@@ -26,6 +26,27 @@ make demo-logins   # prints the four demo usernames and their generated password
 | Health | http://127.0.0.1:8000/health |
 | Grafana | http://127.0.0.1:3001 (user `admin`, password `GRAFANA_ADMIN_PASSWORD` in `.env`) |
 | Prometheus | http://127.0.0.1:9090 |
+
+## Logins and ports
+
+Every service is published on `127.0.0.1` only.
+
+| Service | Address | Username | Password |
+|---|---|---|---|
+| Operator UI | http://127.0.0.1:8080 | one of the four demo users below | see below |
+| API and docs | http://127.0.0.1:8000/docs | same demo users | same |
+| Grafana | http://127.0.0.1:3001 | `admin` | generated; `make demo-logins` prints it |
+| Prometheus | http://127.0.0.1:9090 | none | none (no sign-in) |
+| PostgreSQL | not published | | |
+
+| Demo user | Role | Can do | Password |
+|---|---|---|---|
+| `coordinator` | Coordinator | Open and assign cases, upload data | generated |
+| `crew_lead` | Crew lead | Acknowledge, work and resolve assigned cases | generated |
+| `analyst` | Analyst | Review data and rejections, upload data | generated |
+| `admin` | Admin | Everything, plus demo controls and fault switches | generated |
+
+Passwords are created at random on the first `make up` and kept in `.env`, so each installation has its own. `make demo-logins` prints all five. On the team's own demo machine the four demo users are set to the password `admin`.
 
 If `POSTGRES_USER`, `POSTGRES_PASSWORD` or `POSTGRES_DB` are exported in your shell, Compose uses them instead of `.env` and the API cannot connect. Unset them first.
 
@@ -42,7 +63,16 @@ If `POSTGRES_USER`, `POSTGRES_PASSWORD` or `POSTGRES_DB` are exported in your sh
 | ![Demo controls](docs/screenshots/07-demo-controls.png) | ![Case](docs/screenshots/08-case.png) |
 | Demo controls: scenario replay with its result, fault switches | A case: progress, history, verified audit trail |
 
-Grafana dashboards are shown in [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md).
+### Monitoring
+
+| | |
+|---|---|
+| ![Grafana operations dashboard](docs/screenshots/10-grafana-operations.png) | ![Grafana analysis dashboard](docs/screenshots/11-grafana-analysis.png) |
+| Grafana, operations dashboard, after replaying B and C and the invalid-ingest sample | Grafana, water loss analysis dashboard |
+| ![Prometheus targets](docs/screenshots/12-prometheus-targets.png) | ![Prometheus alert rules](docs/screenshots/13-prometheus-alerts.png) |
+| Prometheus scraping the api and intelligence containers | The nine alert rules, in two groups: decision safety and platform |
+
+More on metrics, logs and alerts is in [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md).
 
 ## Demo: scenarios B and C
 

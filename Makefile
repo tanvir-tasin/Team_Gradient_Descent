@@ -46,8 +46,9 @@ replay:        ## Replay scenarios on a clean baseline, e.g. make replay S="b c"
 reset-data:    ## Restore the baseline data
 	@docker compose exec -T api python -m app.cli reset
 
-demo-logins:   ## Show the demo usernames and their generated passwords
+demo-logins:   ## Show the demo usernames and the Grafana login with their generated passwords
 	@grep -E '^(COORDINATOR|CREW_LEAD|ANALYST|ADMIN)_PASSWORD=' .env | sed -E 's/^([A-Z_]+)_PASSWORD=(.*)/\L\1\E  \2/'
+	@grep -E '^GRAFANA_ADMIN_PASSWORD=' .env | sed -E 's/^GRAFANA_ADMIN_PASSWORD=(.*)/grafana: admin  \1/'
 
 check-dashboards: ## Run every Grafana panel query and report errors or empty panels
 	@python3 scripts/check_dashboards.py
