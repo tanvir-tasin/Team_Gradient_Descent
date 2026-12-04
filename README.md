@@ -6,7 +6,6 @@ A decision-support platform for a city water utility's control room. It combines
 
 It recommends. It never dispatches a crew, changes billing or operates a valve. Wording stays at "suspected loss" and "needs verification".
 
-> **Status:** the backend, intelligence, deployment, monitoring and tests are complete. The operator web UI is the remaining piece; until it lands, the API is used through its interactive documentation at `/docs`, the command line and Grafana.
 
 ## Run it
 
@@ -22,6 +21,7 @@ make demo-logins   # prints the four demo usernames and their generated password
 
 | What | Where |
 |---|---|
+| **Operator UI** | http://127.0.0.1:8080 (sign in with a demo login) |
 | API and interactive docs | http://127.0.0.1:8000/docs (use **Authorize** with a demo login) |
 | Health | http://127.0.0.1:8000/health |
 | Grafana | http://127.0.0.1:3001 (user `admin`, password `GRAFANA_ADMIN_PASSWORD` in `.env`) |
@@ -31,7 +31,9 @@ If `POSTGRES_USER`, `POSTGRES_PASSWORD` or `POSTGRES_DB` are exported in your sh
 
 ## Demo: scenarios B and C
 
-Sign in as `admin` once and keep the token:
+**In the UI:** sign in as `admin`, open **Demo controls**, press **Replay B**, **Replay C** or **Replay B and C**, then open **Priority queue**. The fault switches and the reset are on the same page. Sign in as `coordinator`, `crew_lead` or `analyst` to see each role's view and actions.
+
+**From the command line**, sign in as `admin` once and keep the token:
 
 ```bash
 TOKEN=$(curl -s -d "username=admin&password=$(grep '^ADMIN_PASSWORD=' .env | cut -d= -f2-)" \
@@ -97,6 +99,7 @@ backend/app/scoring/       request builder, service client, fallback ranker, sna
 backend/app/cases/         case workflow and audit trail
 backend/app/scenarios/     scenario replay and reset
 backend/app/evaluation/    ablation study and offline validation
+frontend/                  operator UI (React, Tailwind, Leaflet on OpenStreetMap)
 monitoring/                Prometheus config and alert rules, Grafana dashboards
 scripts/, loadtest/        smoke test, dashboard check, load test
 Data_Pack/                 organizer data, unchanged

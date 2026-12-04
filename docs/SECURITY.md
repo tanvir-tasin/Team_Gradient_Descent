@@ -12,6 +12,7 @@
 | Database access | ORM and bound parameters only. The one statement that sets a password is built with the driver's quoting. |
 | Network | Database and intelligence service are not published. API, Prometheus and Grafana bind to loopback. |
 | Containers | Non-root user, read-only root filesystem, all capabilities dropped, `no-new-privileges`, health checks, pinned image tags |
+| Browser | The UI is served from the same origin as the API, with a Content-Security-Policy that allows scripts only from that origin and images only from it and OpenStreetMap's tile server. The token is kept in session storage and cleared on sign-out or when the tab closes. |
 | Response headers | `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Cache-Control: no-store` |
 | Privacy | See [RESPONSIBLE_DESIGN.md](RESPONSIBLE_DESIGN.md): report text never logged, rejected rows redacted, phone and e-mail masking |
 | Audit | Case events are append-only and hash-chained; a verify endpoint detects edits |
@@ -40,4 +41,6 @@ The base-image findings are in libraries the application does not call directly.
 - **`/metrics` and health endpoints are open.** They are bound to loopback here and should sit behind the same access control as the API anywhere else.
 - **Rate limiting is in memory.** It is per process and resets on restart.
 - **No account management.** The four demo users are seeded from the environment. There is no password change, lockout or multi-factor sign-in.
+- **The token is readable by scripts on the page.** Session storage was chosen over a cookie for simplicity; the Content-Security-Policy is what limits the risk. A real deployment should move to an http-only cookie.
+- **Map tiles come from OpenStreetMap's public servers.** The browser contacts them directly, which needs internet and reveals the viewer's address to that service.
 - **Interactive API docs load assets from a public CDN.** Acceptable for a demo, not for an isolated network.

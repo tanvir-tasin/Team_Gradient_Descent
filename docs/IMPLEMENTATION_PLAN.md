@@ -534,7 +534,9 @@ Safe wording is enforced by a test that scans every template and API string for 
 
 ---
 
-## 13. Frontend (deferred; contract only)
+## 13. Frontend
+
+Built: React, Vite, TypeScript, Tailwind, shadcn/ui, TanStack Query, Leaflet on OpenStreetMap, Recharts, served by nginx in its own container. See `frontend/README.md` for the routes. The original note follows.
 
 The UI is chosen later but must cover: ranked queue with factors and badges, map (two polygons plus centroids, critical sites), inspector with the decision card in three languages, role breakdown, conflicts, case tab with audit and export, scenario and fault controls, role switcher, health and policy version, local time in UTC+6. All of it is served by section 10. The UI is 20 points and mandatory, so its time is reserved in section 20.
 

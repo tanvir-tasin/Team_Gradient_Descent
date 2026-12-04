@@ -30,7 +30,7 @@ flowchart LR
   DB[(PostgreSQL)]
   PR[Prometheus + alert rules]
   GR[Grafana]
-  UI[Operator UI, pending]
+  UI[Operator UI: React in nginx]
 
   S1 & S2 & S3 --> ING --> DB
   ING --> CLK
@@ -53,6 +53,7 @@ flowchart LR
 | `db` | `postgres:18-alpine` | not published | Data, audit, snapshots |
 | `api` | built from `python:3.12-slim` | `127.0.0.1:8000` | Ingest, queue, cases, sign-in |
 | `intelligence` | same image, different command | not published | Scoring |
+| `frontend` | React build served by `nginx-unprivileged` | `127.0.0.1:8080` | Operator UI; proxies `/api` to `api` |
 | `prometheus` | `prom/prometheus:v3.16.0` | `127.0.0.1:9090` | Metrics, alert rules |
 | `grafana` | `grafana/grafana:13.2.7` | `127.0.0.1:3001` | Dashboards |
 

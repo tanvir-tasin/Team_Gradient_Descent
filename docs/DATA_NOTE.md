@@ -45,6 +45,10 @@ Rejection reasons for `invalid_ingest.csv`: negative value, invalid timestamp, D
 
 The organizer schemas are used unchanged for validation. Added fields are stored beside them: `source`, `is_generated`, `batch_id` and `ingested_at` on metrics; `needs_review` and `review_reasons` on reports. Detected language, symptom and resolved DMA are computed at scoring time and appear in the queue item, not in the stored report.
 
+## Map
+
+The map view draws on an OpenStreetMap basemap (© OpenStreetMap contributors, Open Database License), fetched as tiles by the browser. No OpenStreetMap data is stored or used in scoring. The two DMA polygons come from the data pack; the other six DMAs are drawn as dashed circles around their centre points and labelled approximate, because the pack gives no boundary for them. The data pack states that its coordinates are invented, and the map says so on screen.
+
 ## Evaluation data
 
 The ablation study builds labelled synthetic DMA histories (normal, step leak, drifting leak, billing artifact, demand surge, leak plus demand, and an under-reading inflow meter). Their shapes follow the README's signatures. They are used only offline and never enter the operational database.
