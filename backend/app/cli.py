@@ -1,0 +1,156 @@
+"""Command-line entry points: python -m app.cli <command>."""
+
+import argparse
+import csv
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.core.logging_config import configure_logging
+from app.db import get_engine
+from app.ingest import samples, service
+from app.ingest.files import read_document, read_rows
+from app.ingest.history import GENERATOR_VERSION, generate_baseline
+from app.ingest.validation import ROW_ENTITIES, validate_rows
+
+
+def _print(value: Any) -> None:
+    print(json.dumps(value, indent=2, default=str))
+
+
+def cmd_load_samples(args: argparse.Namespace) -> int:
+    with Session(get_engine()) as session:
+        if args.if_empty and not samples.is_empty(session):
+            print("Baseline already loaded; nothing to do.")
+            return 0
+        summary = samples.load_samples(session)
+        session.commit()
+    _print(summary)
+    return 0
+
+
+def cmd_ingest(args: argparse.Namespace) -> int:
+    path = Path(args.file)
+    with Session(get_engine()) as session:
+        if args.entity == "dma_boundaries":
+            result = service.ingest_boundaries(
+                session, read_document(path), source="cli", filename=path.name
+            )
+        elif args.entity == "pressure_feed_status":
+            result = service.ingest_pressure_feed_status(
+                session, read_document(path), source="cli", filename=path.name
+            )
+        elif args.entity == "work_order_update":
+            _print(service.apply_work_order_update(session, read_document(path), source=path.name))
+            session.commit()
+            return 0
+        else:
+            result = service.ingest_rows(
+                session, args.entity, read_rows(path), source="cli", filename=path.name
+            )
+        session.commit()
+    _print(result.as_dict())
+    return 0
+
+
+def cmd_run_invalid(_: argparse.Namespace) -> int:
+    """Run samples/invalid_ingest.csv through normal ingest to show rejection and logging."""
+    path = get_settings().data_pack_dir / "samples" / "invalid_ingest.csv"
+    with Session(get_engine()) as session:
+        result = service.ingest_rows(
+            session, "dma_metrics", read_rows(path), source="cli", filename=path.name
+        )
+        session.commit()
+    _print(result.as_dict())
+    return 0
+
+
+def cmd_extend_history(_: argparse.Namespace) -> int:
+    with Session(get_engine()) as session:
+        created = service.extend_history(session)
+        session.commit()
+    print(f"Generated {created} baseline rows.")
+    return 0
+
+
+def cmd_export_generated(args: argparse.Namespace) -> int:
+    """Write the generated baseline to CSV straight from the starter file. Needs no database."""
+    path = get_settings().data_pack_dir / "samples" / "dma_metrics.csv"
+    accepted, rejected = validate_rows("dma_metrics", read_rows(path), known_dma_ids=set())
+    # Without a master list every row fails the referential check; only that reason is expected.
+    rows = [r.raw for r in rejected if r.reasons == ["not_in_master:dma_id"]]
+    accepted, _ = validate_rows("dma_metrics", rows, {r["dma_id"] for r in rows})
+    anchors: dict[str, dict[str, Any]] = {}
+    for item in accepted:
+        current = anchors.get(item.record["dma_id"])
+        if current is None or item.record["ts"] < current["ts"]:
+            anchors[item.record["dma_id"]] = item.record
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fields = [
+        "dma_id",
+        "ts",
+        "metered_consumption_kl",
+        "night_flow_kl_h",
+        "inflow_kl",
+        "data_quality_flags",
+        "is_generated",
+        "generator_version",
+    ]
+    with out.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        for dma_id in sorted(anchors):
+            for row in generate_baseline(dma_id, anchors[dma_id]):
+                writer.writerow(
+                    {
+                        **row,
+                        "ts": row["ts"].strftime("%Y-%m-%dT%H:%M:%SZ"),
+                        "data_quality_flags": "|".join(row["data_quality_flags"]),
+                        "is_generated": "true",
+                        "generator_version": GENERATOR_VERSION,
+                    }
+                )
+    print(f"Wrote {out}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="app.cli", description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    load = sub.add_parser("load-samples", help="Load Data_Pack/samples and extend the history")
+    load.add_argument("--if-empty", action="store_true", help="Skip when data is already loaded")
+    load.set_defaults(func=cmd_load_samples)
+
+    ingest = sub.add_parser("ingest", help="Ingest one file")
+    ingest.add_argument(
+        "entity",
+        choices=[*ROW_ENTITIES, "dma_boundaries", "pressure_feed_status", "work_order_update"],
+    )
+    ingest.add_argument("file")
+    ingest.set_defaults(func=cmd_ingest)
+
+    sub.add_parser("run-invalid", help="Ingest samples/invalid_ingest.csv").set_defaults(
+        func=cmd_run_invalid
+    )
+    sub.add_parser("extend-history", help="Generate the 28-day baseline").set_defaults(
+        func=cmd_extend_history
+    )
+    export = sub.add_parser("export-generated", help="Export generated baseline rows to CSV")
+    export.add_argument("--out", required=True)
+    export.set_defaults(func=cmd_export_generated)
+
+    args = parser.parse_args(argv)
+    # Logs go to stderr so stdout carries only the command's JSON result.
+    configure_logging("cli", get_settings().log_level, stream=sys.stderr)
+    result: int = args.func(args)
+    return result
+
+
+if __name__ == "__main__":
+    sys.exit(main())

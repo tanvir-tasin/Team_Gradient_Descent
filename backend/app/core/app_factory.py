@@ -24,7 +24,7 @@ _SECURITY_HEADERS = {
 }
 
 
-def create_app(service: str, title: str) -> FastAPI:
+def create_app(service: str, title: str, on_startup: Callable[[], None] | None = None) -> FastAPI:
     settings = get_settings()
     configure_logging(service, settings.log_level)
 
@@ -33,6 +33,8 @@ def create_app(service: str, title: str) -> FastAPI:
         get_logger("startup").info(
             "service.started", version=settings.app_version, policy_version=settings.policy_version
         )
+        if on_startup is not None:
+            on_startup()
         yield
 
     app = FastAPI(title=title, version=settings.app_version, lifespan=lifespan)

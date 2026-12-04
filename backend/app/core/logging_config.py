@@ -2,12 +2,13 @@
 
 import logging
 import sys
+from typing import TextIO
 
 import structlog
 
 
-def configure_logging(service: str, level: str = "INFO") -> None:
-    logging.basicConfig(format="%(message)s", stream=sys.stdout, level=level.upper(), force=True)
+def configure_logging(service: str, level: str = "INFO", stream: TextIO = sys.stdout) -> None:
+    logging.basicConfig(format="%(message)s", stream=stream, level=level.upper(), force=True)
     # Uvicorn's access log is replaced by our own request log line.
     logging.getLogger("uvicorn.access").disabled = True
     structlog.configure(
@@ -20,7 +21,7 @@ def configure_logging(service: str, level: str = "INFO") -> None:
             structlog.processors.JSONRenderer(),
         ],
         wrapper_class=structlog.make_filtering_bound_logger(logging.getLevelName(level.upper())),
-        logger_factory=structlog.PrintLoggerFactory(),
+        logger_factory=structlog.PrintLoggerFactory(file=stream),
         cache_logger_on_first_use=True,
     )
     structlog.contextvars.clear_contextvars()
