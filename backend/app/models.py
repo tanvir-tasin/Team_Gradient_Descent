@@ -34,6 +34,8 @@ class SystemState(Base):
     id: Mapped[int] = mapped_column(primary_key=True, default=1)
     as_of: Mapped[datetime | None] = mapped_column(TS)
     global_ingest_status: Mapped[str] = mapped_column(String(16), default="ok")
+    # Bumped on every accepted change, so a stored ranking can be checked for freshness.
+    data_version: Mapped[int] = mapped_column(BigId, default=0, server_default="0")
     updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now(), onupdate=func.now())
 
 
@@ -254,4 +256,22 @@ class IngestRejection(Base):
     row_number: Mapped[int] = mapped_column(Integer)
     reasons: Mapped[list[str]] = mapped_column(ARRAY(String(100)))
     raw_redacted: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+
+
+# ---- scoring -----------------------------------------------------------------------------
+
+
+class RankingSnapshot(Base):
+    """One scored queue. Kept for audit: what was rank 2 at 14:32, and why."""
+
+    __tablename__ = "ranking_snapshot"
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    as_of: Mapped[datetime] = mapped_column(TS, index=True)
+    data_version: Mapped[int] = mapped_column(BigId)
+    policy_version: Mapped[str] = mapped_column(String(16))
+    ranker: Mapped[str] = mapped_column(String(16))  # primary | fallback
+    trigger: Mapped[str] = mapped_column(String(32))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())

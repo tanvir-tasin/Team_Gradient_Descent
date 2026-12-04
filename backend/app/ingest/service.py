@@ -93,6 +93,12 @@ def advance_clock(session: Session, candidate: datetime | None) -> None:
         REPLAY_CLOCK.set(candidate.timestamp())
 
 
+def touch(session: Session) -> None:
+    """Mark the data as changed so the next queue read re-scores."""
+    state = get_state(session)
+    state.data_version = (state.data_version or 0) + 1
+
+
 def _open_batch(session: Session, entity: str, source: str, filename: str | None) -> IngestBatch:
     batch = IngestBatch(entity=entity, source=source, filename=filename)
     session.add(batch)
@@ -297,6 +303,8 @@ def ingest_rows(
             result.skipped_duplicate += 1
     _record_rejections(session, batch, result, rejected)
     advance_clock(session, latest)
+    if result.accepted:
+        touch(session)
     _close_batch(batch, result)
     session.flush()
     INGEST_BATCH_SECONDS.labels(entity).observe(time.perf_counter() - started)
@@ -360,6 +368,8 @@ def ingest_boundaries(
         session.merge(DmaBoundary(dma_id=dma_id, name=name, geometry=feature["geometry"]))
         result.accepted += 1
     _record_rejections(session, batch, result, rejected)
+    if result.accepted:
+        touch(session)
     _close_batch(batch, result)
     session.flush()
     return result
@@ -420,6 +430,7 @@ def ingest_pressure_feed_status(
         latest = max(latest, last_live) if latest else last_live
 
     get_state(session).global_ingest_status = document["global_ingest_status"]
+    touch(session)
     _record_rejections(session, batch, result, rejected)
     advance_clock(session, max([t for t in (*overlay_times, latest) if t], default=None))
     _close_batch(batch, result)
@@ -471,6 +482,7 @@ def apply_work_order_update(
             )
         )
         advance_clock(session, closed_at)
+        touch(session)
         log.info(
             "work_order.updated", wo_id=order.wo_id, fields=sorted(changes), status=order.status
         )
@@ -510,6 +522,8 @@ def extend_history(session: Session) -> int:
         )
         session.add_all(DmaMetric(**row, source="generated", is_generated=True) for row in rows)
         created += len(rows)
+    if created:
+        touch(session)
     session.flush()
     log.info("history.extended", generated_rows=created)
     return created
