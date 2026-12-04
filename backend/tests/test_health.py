@@ -43,3 +43,15 @@ def test_intelligence_liveness_and_metrics():
 
 def test_migrations_have_a_single_head():
     assert expected_schema_revision() == "0001"
+
+
+def test_logs_are_json(capsys):
+    import json
+
+    with TestClient(api_app) as client:
+        client.get("/health")
+    lines = [line for line in capsys.readouterr().out.splitlines() if "request.completed" in line]
+    record = json.loads(lines[-1])
+    assert record["service"] == "api"
+    assert record["component"] == "http"
+    assert record["request_id"]

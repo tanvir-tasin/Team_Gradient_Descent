@@ -28,4 +28,5 @@ def configure_logging(service: str, level: str = "INFO") -> None:
 
 
 def get_logger(component: str) -> structlog.stdlib.BoundLogger:
-    return structlog.get_logger().bind(component=component)
+    # Lazy proxy: no logger is built until first use, so configuration always applies.
+    return structlog.get_logger(component=component)

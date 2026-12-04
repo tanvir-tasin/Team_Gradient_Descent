@@ -26,10 +26,10 @@ _SECURITY_HEADERS = {
 
 def create_app(service: str, title: str) -> FastAPI:
     settings = get_settings()
+    configure_logging(service, settings.log_level)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        configure_logging(service, settings.log_level)
         get_logger("startup").info(
             "service.started", version=settings.app_version, policy_version=settings.policy_version
         )
