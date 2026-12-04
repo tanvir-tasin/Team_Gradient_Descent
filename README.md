@@ -1,5 +1,27 @@
 Live at: http://172.104.41.85/
 
+| User | Password |
+|---|---|
+| admin | KUXKZRnvJfaDRzEk |
+| coordinator | 6CGMNHDWmANgc2Gw |
+| crew_lead | 32Ia4s3CZHqozpH2 |
+| analyst | N_y8Ry1m0sdBq8Zc |
+| Grafana `admin` (server only, port 3001) | qOYCevYhY9Ue_34YflCtCg |
+
+## https://paintball-administration-minds-bookmarks.trycloudflare.com (server 50.19.157.34)
+
+| User | Password |
+|---|---|
+| admin | xfOYRcXdOzTSFExx |
+| coordinator | mILxnuy1ZB82mx0T |
+| crew_lead | NKTs2BayvvAzh45L |
+| analyst | fWboTAONO9q55vzX |
+| Grafana `admin` (server only, port 3001) | xCPlmje_oOqqnhOjwAYXnA |
+
+## Local demo machine (http://127.0.0.1:8080)
+
+All four users: password `admin`. Grafana: `make demo-logins` prints it. Prometheus (port 9090) has no sign-in.
+
 # Water Loss & Leak Prioritization Command Platform
 
 Team Gradient Descent · NSUCEC NeuraHack 2026 Final
