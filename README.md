@@ -29,6 +29,21 @@ make demo-logins   # prints the four demo usernames and their generated password
 
 If `POSTGRES_USER`, `POSTGRES_PASSWORD` or `POSTGRES_DB` are exported in your shell, Compose uses them instead of `.env` and the API cannot connect. Unset them first.
 
+## What it looks like
+
+| | |
+|---|---|
+| ![Sign in](docs/screenshots/01-sign-in.png) | ![Queue after scenarios B and C](docs/screenshots/02-queue-scenario-b-and-c.png) |
+| Sign in | Ranked queue after replaying B and C: factors on every row, confidence, review flags |
+| ![Evidence](docs/screenshots/03-evidence-and-assets.png) | ![Bangla alert](docs/screenshots/04-bangla-alert.png) |
+| Evidence: night flow against baseline, weather context, connected assets | The alert in Bangla (also English and Banglish) |
+| ![Map](docs/screenshots/05-map.png) | ![Overview](docs/screenshots/06-overview.png) |
+| Map on OpenStreetMap | Overview dashboard with live alerts |
+| ![Demo controls](docs/screenshots/07-demo-controls.png) | ![Case](docs/screenshots/08-case.png) |
+| Demo controls: scenario replay with its result, fault switches | A case: progress, history, verified audit trail |
+
+Grafana dashboards are shown in [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md).
+
 ## Demo: scenarios B and C
 
 **In the UI:** sign in as `admin`, open **Demo controls**, press **Replay B**, **Replay C** or **Replay B and C**, then open **Priority queue**. The fault switches and the reset are on the same page. Sign in as `coordinator`, `crew_lead` or `analyst` to see each role's view and actions.
@@ -73,6 +88,8 @@ make evaluate           # reruns the ablation study
 make validate           # checks patterns against the organizers' tags
 make check-dashboards   # runs every Grafana panel query
 ```
+
+CI runs the tests, a clean Compose start, the smoke test and the dashboard check on every push. When CI passes on `main`, a second workflow publishes the two application images to GitHub Container Registry.
 
 ## Documentation
 

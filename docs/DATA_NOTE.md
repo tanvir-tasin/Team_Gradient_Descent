@@ -49,6 +49,16 @@ The organizer schemas are used unchanged for validation. Added fields are stored
 
 The map view draws on an OpenStreetMap basemap (© OpenStreetMap contributors, Open Database License), fetched as tiles by the browser. No OpenStreetMap data is stored or used in scoring. The two DMA polygons come from the data pack; the other six DMAs are drawn as dashed circles around their centre points and labelled approximate, because the pack gives no boundary for them. The data pack states that its coordinates are invented, and the map says so on screen.
 
+## Weather context
+
+Daily rainfall and maximum temperature for Dhaka, 25 October to 5 December 2025, from the Open-Meteo Historical Weather API (https://open-meteo.com/, CC BY 4.0), retrieved 4 December 2026 and stored in `backend/app/context_data/weather_dhaka.csv`. It is shown beside a DMA's evidence so an operator can judge whether rain or heat might explain reports or demand.
+
+It is display context only. No role, the fusion policy or the rank reads it, and a test checks that reading it changes nothing in the queue. The reason is simple: the data pack's readings are synthetic, so real weather would not line up with its events. For example, the pack tags 29 November as a heat demand surge, while the real maximum that day in Dhaka was about 29 °C.
+
+## Asset graph
+
+Each DMA's card can show what is attached to it: its pressure sensor, work orders, pressure events, critical sites, landmarks, crews based in its zone, and other DMAs with the same zone code. The data pack gives no pipe or parent links between DMAs (`parent_dma_id` is empty throughout), so "neighbour" means same zone code and nothing more. When a neighbour also shows an unusual pattern, the card suggests checking for a shared cause such as a boundary valve. This is a hint for the operator and does not change the rank.
+
 ## Evaluation data
 
 The ablation study builds labelled synthetic DMA histories (normal, step leak, drifting leak, billing artifact, demand surge, leak plus demand, and an under-reading inflow meter). Their shapes follow the README's signatures. They are used only offline and never enter the operational database.

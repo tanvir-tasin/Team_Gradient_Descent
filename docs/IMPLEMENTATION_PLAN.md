@@ -674,9 +674,9 @@ Nothing in the brief is left out. "Optional tier" items are built last.
 | Recommended: map or ward context (6) | `GET /map` |
 | Recommended: report NLP in Bangla and English (6) | Section 7.3, including Banglish |
 | Recommended: Bangla / Banglish alert (6) | Section 7.5 |
-| Optional: rainfall context (6) | Optional tier: a committed, cited public weather extract shown as context; it never changes the rank |
+| Optional: rainfall context (6) | Built: a committed, cited Open-Meteo extract shown beside the evidence; it never changes the rank |
 | Optional: crew scheduling sketch (6) | `GET /crews/plan` (section 7.4) |
-| Optional: asset graph (6) | Optional tier: DMA, sensors, sites, work orders, crews and zone neighbours; a same-zone neighbour anomaly hints at a boundary issue |
+| Optional: asset graph (6) | Built: DMA, sensor, sites, work orders, pressure events, crews and zone neighbours on the Evidence tab; a same-zone neighbour anomaly hints at a boundary issue |
 | 3+ roles feeding one fusion and ranking (7) | Sections 7, 8 |
 | Fusion handles conflict and emits confidence or `review_required` (7) | Section 8 |
 | Explainability: disagreement, alternatives, human decisions (8) | Sections 7.5, 8 |

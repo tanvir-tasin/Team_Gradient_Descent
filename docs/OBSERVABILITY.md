@@ -60,7 +60,19 @@ Grafana loads two dashboards from files, with no manual setup.
 
 The PostgreSQL datasource uses a read-only user limited to the `reporting` views. The analysis dashboard's time range is fixed to late 2025, where the data pack's dates fall.
 
-Dashboards are generated from `monitoring/grafana/build_dashboards.py`. `make check-dashboards` runs every panel's query through Grafana and fails on any error; CI runs it too. The dashboards were verified this way, by query, not by eye.
+Dashboards are generated from `monitoring/grafana/build_dashboards.py`. `make check-dashboards` runs every panel's query through Grafana and fails on any error; CI runs it too.
+
+Operations, captured after replaying scenarios B and C and running the invalid-ingest sample:
+
+![Grafana operations dashboard](screenshots/10-grafana-operations.png)
+
+Water loss analysis:
+
+![Grafana analysis dashboard](screenshots/11-grafana-analysis.png)
+
+The operator UI has its own Overview tab for a quick look, with the alerts currently firing and links out to these dashboards:
+
+![Overview tab](screenshots/06-overview.png)
 
 ## Alert rules
 

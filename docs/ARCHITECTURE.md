@@ -78,6 +78,10 @@ flowchart LR
 | One api process | Prometheus counters are per process; several workers would report split numbers. The load test shows one process is enough here. |
 | Read-only reporting views for Grafana | Dashboards can chart domain data without access to report text, notes or accounts. |
 
+## Delivery
+
+`ci.yml` runs on every push: lint, type check, tests against PostgreSQL, a dependency audit, a static security check, the offline validation, a frontend build, a clean Compose start, the smoke test and the dashboard check. `cd.yml` runs when CI passes on `main` and on version tags: it builds the api and ui images and publishes them to GitHub Container Registry, tagged with the commit.
+
 ## Role contract
 
 Every signal role returns the same shape for one DMA: `signal` (evidence for physical loss, −1 to +1), `quality` (how far the inputs can be trusted, 0 to 1), `patterns`, `evidence` (stored facts with their source), `gaps` and `details`. Fusion only ever sees this contract, which is what allows a role to fail or be removed without breaking the rest.
