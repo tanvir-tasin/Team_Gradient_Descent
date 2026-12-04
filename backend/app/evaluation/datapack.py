@@ -2,6 +2,7 @@
 the running service builds the same inputs from the database."""
 
 from collections import defaultdict
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -10,12 +11,16 @@ from app.ingest.files import read_document, read_rows
 from app.ingest.history import generate_baseline
 from app.ingest.validation import validate_rows
 from app.intelligence.contracts import (
+    CrewIn,
     DmaGeo,
+    DmaIn,
     LandmarkIn,
     MetricPoint,
     PressureEventIn,
     ReportIn,
+    ScoringRequest,
     SensorStatusIn,
+    SiteIn,
     WorkOrderIn,
 )
 
@@ -134,3 +139,85 @@ def load_gazetteer_inputs() -> tuple[list[LandmarkIn], list[DmaGeo]]:
         for r in _records("dma_master", _pack() / "samples" / "dma_master.csv", master)
     ]
     return landmarks, geos
+
+
+BASELINE_AS_OF = datetime(2025, 12, 1, 16, 14, tzinfo=UTC)
+_SCENARIO_AS_OF = {
+    "a": datetime(2025, 12, 2, tzinfo=UTC),
+    "b": datetime(2025, 12, 1, 18, tzinfo=UTC),
+    "c": datetime(2025, 12, 1, 18, tzinfo=UTC),
+    "d": datetime(2025, 12, 3, tzinfo=UTC),
+    "e": datetime(2025, 12, 2, tzinfo=UTC),
+}
+_SCENARIO_METRICS = {
+    "a": "scenario_a_billing_spike/dma_metrics_overlay.csv",
+    "b": "scenario_b_report_flood/dma_metrics_overlay.csv",
+    "d": "scenario_d_combined_stress/dma_metrics_overlay.csv",
+    "e": "scenario_e_case_closure/dma_metrics_normalize.csv",
+}
+
+
+def build_request(*scenarios: str, disabled_roles: tuple[str, ...] = ()) -> ScoringRequest:
+    """The scoring request for the baseline plus any scenarios (a to e), built from files."""
+    pack, master = _pack(), master_ids()
+    samples, bundles = pack / "samples", pack / "scenarios"
+    as_of = max([BASELINE_AS_OF, *(_SCENARIO_AS_OF[s] for s in scenarios)])
+    landmarks, geos = load_gazetteer_inputs()
+    info = {r["dma_id"]: r for r in _records("dma_master", samples / "dma_master.csv", master)}
+    dmas = [
+        DmaIn(
+            **g.model_dump(),
+            name=info[g.dma_id]["name"],
+            zone_code=info[g.dma_id]["zone_code"],
+            population_est=info[g.dma_id].get("population_est"),
+        )
+        for g in geos
+    ]
+    events, sensors = load_pressure()
+    orders = load_work_orders()
+    overlay_flags: dict[str, list[str]] = {}
+    status = "ok"
+    if "c" in scenarios:
+        doc = read_document(bundles / "scenario_c_stale_pressure" / "pressure_feed_status.json")
+        status = doc["global_ingest_status"]
+        for s in doc["sensors"]:
+            sensors[s["dma_id"]] = [
+                SensorStatusIn(
+                    sensor_id=s["sensor_id"],
+                    feed_status=s["feed_status"],
+                    last_live_at=datetime.fromisoformat(s["last_live_at"].replace("Z", "+00:00")),
+                )
+            ]
+        overlay_flags = {o["dma_id"]: o["data_quality_flags"] for o in doc["dma_metric_overlay"]}
+    if "e" in scenarios:
+        update = read_document(bundles / "scenario_e_case_closure" / "work_order_update.json")
+        for dma_orders in orders.values():
+            for index, order in enumerate(dma_orders):
+                if order.wo_id == update["wo_id"]:
+                    dma_orders[index] = order.model_copy(
+                        update={
+                            "status": update["status"],
+                            "closed_at": datetime.fromisoformat(
+                                update["closed_at"].replace("Z", "+00:00")
+                            ),
+                        }
+                    )
+    return ScoringRequest(
+        as_of=as_of,
+        dmas=dmas,
+        metrics=load_metrics(*(_SCENARIO_METRICS[s] for s in scenarios if s in _SCENARIO_METRICS)),
+        overlay_flags=overlay_flags,
+        work_orders=dict(orders),
+        pressure_events=dict(events),
+        sensors=dict(sensors),
+        reports=load_reports(
+            *(["scenario_b_report_flood/citizen_reports_burst.csv"] if "b" in scenarios else [])
+        ),
+        landmarks=landmarks,
+        critical_sites=[
+            SiteIn(**r) for r in _records("critical_sites", samples / "critical_sites.csv", master)
+        ],
+        crews=[CrewIn(**r) for r in _records("crews", samples / "crews.csv", master)],
+        global_ingest_status=status,
+        disabled_roles=list(disabled_roles),
+    )

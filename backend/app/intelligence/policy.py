@@ -92,6 +92,62 @@ class CitizenPolicy(BaseModel):
     nearest_centroid_km: float = 1.5
 
 
+class FusionPolicy(BaseModel):
+    """How role signals become risk, and how data quality becomes confidence."""
+
+    model_config = ConfigDict(frozen=True)
+
+    # Risk is a logistic function of weighted signals (log-odds). With these weights, reports
+    # alone can never push risk above 0.50, and flow evidence alone tops out near 0.82.
+    prior_log_odds: float = -1.5
+    weight_temporal: float = 3.0
+    weight_hydraulic: float = 1.5
+    weight_citizen: float = 1.5
+
+    # Confidence is a weighted mean of role quality, then limited by ceilings.
+    confidence_weight_temporal: float = 0.50
+    confidence_weight_hydraulic: float = 0.25
+    confidence_weight_citizen: float = 0.25
+    cap_global: float = 0.90  # baselines are mostly generated data
+    cap_degraded: float = 0.79  # stale data, thin history or a missing role: never "high"
+    cap_unsafe: float = 0.54  # conflict, offline sensor, fallback, ingest down: always "low"
+    band_high: float = 0.80
+    band_medium: float = 0.55
+
+    conflict_citizen_min: float = 0.5
+    conflict_fresh_quality: float = 0.8
+    conflict_hydraulic_discount: float = 0.5
+    conflict_pressure_min: float = 0.6
+    unresolved_reports_quality: float = 0.5
+
+    # Evaluation switches. Always on in production; the ablation study turns them off.
+    enable_conflict_rules: bool = True
+    enable_confidence_caps: bool = True
+
+
+class ImpactPolicy(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    weight_loss: float = 0.35
+    weight_sites: float = 0.25
+    weight_population: float = 0.15
+    weight_sla: float = 0.25
+    loss_reference_kl_day: float = 200.0
+    population_reference: float = 60_000.0
+    sla_reference_hours: float = 168.0
+    site_weight: dict[str, float] = {"hospital": 1.0, "clinic": 0.8, "school": 0.6, "other": 0.3}
+    # Priority = 100 x risk x (floor + (1 - floor) x impact): impact can double a priority but
+    # cannot create one where there is no risk.
+    impact_floor: float = 0.5
+    crew_cross_zone_penalty: float = 10.0
+    crew_min_priority: float = 20.0
+    crew_for_step: dict[str, list[str]] = {
+        "acoustic_survey": ["acoustic_survey"],
+        "field_verification": ["pressure_survey", "acoustic_survey"],
+        "meter_billing_audit": ["meter_audit"],
+    }
+
+
 class Policy(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -99,6 +155,8 @@ class Policy(BaseModel):
     temporal: TemporalPolicy = TemporalPolicy()
     hydraulic: HydraulicPolicy = HydraulicPolicy()
     citizen: CitizenPolicy = CitizenPolicy()
+    fusion: FusionPolicy = FusionPolicy()
+    impact: ImpactPolicy = ImpactPolicy()
 
 
 DEFAULT_POLICY = Policy()

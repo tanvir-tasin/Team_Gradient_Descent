@@ -104,3 +104,118 @@ class RoleOutput(BaseModel):
     @property
     def primary_pattern(self) -> str | None:
         return self.patterns[0].code if self.patterns else None
+
+
+# ---- scoring request and response -----------------------------------------------------------
+
+
+class DmaIn(DmaGeo):
+    name: str
+    zone_code: str
+    population_est: int | None = None
+
+
+class SiteIn(BaseModel):
+    site_id: str
+    name: str
+    site_type: str
+    dma_id: str
+    lat: float
+    lon: float
+
+
+class CrewIn(BaseModel):
+    crew_id: str
+    crew_name: str
+    crew_type: str
+    assignee_role: str | None = None
+    shift: str
+    shift_start: datetime
+    shift_end: datetime
+    status: str
+    base_zone_code: str | None = None
+    max_jobs_per_shift: int | None = None
+
+
+class ScoringRequest(BaseModel):
+    """Everything the stateless scoring service needs for one point in time."""
+
+    as_of: datetime
+    dmas: list[DmaIn]
+    metrics: dict[str, list[MetricPoint]] = Field(default_factory=dict)
+    overlay_flags: dict[str, list[str]] = Field(default_factory=dict)
+    work_orders: dict[str, list[WorkOrderIn]] = Field(default_factory=dict)
+    pressure_events: dict[str, list[PressureEventIn]] = Field(default_factory=dict)
+    sensors: dict[str, list[SensorStatusIn]] = Field(default_factory=dict)
+    reports: list[ReportIn] = Field(default_factory=list)
+    landmarks: list[LandmarkIn] = Field(default_factory=list)
+    critical_sites: list[SiteIn] = Field(default_factory=list)
+    crews: list[CrewIn] = Field(default_factory=list)
+    global_ingest_status: str = "ok"
+    disabled_roles: list[str] = Field(default_factory=list)
+
+
+class Conflict(BaseModel):
+    code: str
+    summary: str
+
+
+class Alternative(BaseModel):
+    hypothesis: str
+    verdict: Literal["supported", "rejected", "not_excluded"]
+    reason: str
+
+
+class CrewSuggestion(BaseModel):
+    crew_id: str
+    crew_name: str
+    crew_type: str
+    slot: str
+    cross_zone: bool
+    advisory: bool = True  # a suggestion for the coordinator; nothing is ever dispatched
+
+
+class QueueItem(BaseModel):
+    dma_id: str
+    dma_name: str
+    zone_code: str
+    rank: int = 0
+    priority_score: float
+    assessment: str
+    patterns: list[str]
+    risk: float
+    confidence: float
+    confidence_band: Literal["high", "medium", "low"]
+    confidence_breakdown: dict[str, float]
+    caps_applied: list[str]
+    review_required: bool
+    review_reasons: list[str]
+    degraded: bool
+    frozen_since: datetime | None = None
+    conflicts: list[Conflict]
+    alternatives_considered: list[Alternative]
+    human_decisions: list[str]
+    factor_breakdown: dict[str, Any]
+    loss_band_kl_day: list[int]
+    next_step: str
+    suggested_crew: CrewSuggestion | None = None
+    crew_note: str | None = None
+    caveats: list[str]
+    evidence: list[Evidence]
+    role_status: dict[str, RoleStatus]
+    role_details: dict[str, dict[str, Any]]
+    explanation: dict[str, str] = Field(default_factory=dict)
+    ranker: Literal["primary", "fallback"] = "primary"
+
+
+class ScoringResponse(BaseModel):
+    as_of: datetime
+    policy_version: str
+    ranker: Literal["primary", "fallback"] = "primary"
+    items: list[QueueItem]
+    crew_plan: dict[str, Any] = Field(default_factory=dict)
+    reports_needing_review: list[dict[str, Any]] = Field(default_factory=list)
+    role_versions: dict[str, str] = Field(default_factory=dict)
+    global_ingest_status: str = "ok"
+    disabled_roles: list[str] = Field(default_factory=list)
+    timings_ms: dict[str, float] = Field(default_factory=dict)
