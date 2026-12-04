@@ -8,8 +8,11 @@ from sqlalchemy.orm import Session
 
 from app.api.scenarios import require_demo_mode
 from app.auth.deps import User, require_roles
+from app.config import get_settings
 from app.core.logging_config import get_logger
 from app.db import get_session
+from app.ingest import service as ingest_service
+from app.ingest.files import read_rows
 from app.ingest.service import get_state, touch
 
 router = APIRouter(tags=["admin"], dependencies=[Depends(require_demo_mode)])
@@ -55,3 +58,14 @@ def set_faults(body: Faults, db: Db, user: Admin) -> dict[str, Any]:
         actor=user.username,
     )
     return _view(db)
+
+
+@router.post("/admin/run-invalid-ingest")
+def run_invalid_ingest(db: Db, _: Admin) -> dict[str, Any]:
+    """Run samples/invalid_ingest.csv through normal ingest, to show rejection and logging."""
+    path = get_settings().data_pack_dir / "samples" / "invalid_ingest.csv"
+    result = ingest_service.ingest_rows(
+        db, "dma_metrics", read_rows(path), source="api", filename=path.name
+    )
+    db.commit()
+    return result.as_dict()

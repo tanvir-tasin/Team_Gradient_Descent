@@ -135,3 +135,9 @@ def test_reset_keeps_accounts_and_evaluation_results(api, db):
     db.expire_all()
     assert db.get(EvaluationResult, "role_ablation") is not None
     assert db.get(AppUser, "admin") is not None
+
+
+def test_invalid_ingest_can_be_run_from_the_admin_controls(api):
+    body = api.post(f"{V1}/admin/run-invalid-ingest").json()
+    assert (body["received"], body["accepted"], body["rejected"]) == (6, 0, 6)
+    assert len(api.get(f"{V1}/ingest/rejections").json()) == 6
