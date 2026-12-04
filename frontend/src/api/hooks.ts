@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { statusLabel } from '@/lib/labels'
 import { get, post, upload } from './client'
 import type {
+  Band,
   Case, CrewPlan, Faults, Health, MapData, Queue, QueueItemDetail, Meta, Rejection,
   ReviewReport, Scenario, Timeseries, Batch,
 } from './types'
@@ -154,7 +155,7 @@ export function useAddNote(caseId: number) {
 export function useReplay() {
   const refresh = useRefreshAll()
   return useMutation({
-    mutationFn: (ids: string[]) => post<unknown>(`${V1}/scenarios/replay`, { ids, reset: true }),
+    mutationFn: (ids: string[]) => post<ReplayResult>(`${V1}/scenarios/replay`, { ids, reset: true }),
     onSuccess: (_result, ids) => toast.success(`Replayed ${ids.join(' and ').toUpperCase()}`),
     onError: (error) => toast.error(error.message),
     onSettled: refresh,
@@ -246,3 +247,38 @@ export interface OverviewData {
 
 export const useOverview = () =>
   useQuery({ queryKey: ['overview'], queryFn: () => get<OverviewData>(`${V1}/overview`), refetchInterval: LIVE, placeholderData: keepPreviousData })
+
+export interface ReplayRow {
+  rank: number
+  dma_id: string
+  priority_score: number
+  assessment: string
+  confidence: number
+  confidence_band: Band
+  review_required: boolean
+  degraded: boolean
+  next_step: string
+}
+
+export interface ReplayResult {
+  scenarios: string[]
+  as_of: string
+  ranker: string
+  global_ingest_status: string
+  watch: ReplayRow[]
+  top: ReplayRow[]
+  steps: { scenario: string; file: string; accepted?: number; rejected?: number; case_closed?: string | null }[]
+}
+
+export interface DmaContext {
+  graph: {
+    center: { id: string; kind: string; label: string }
+    nodes: { id: string; kind: string; label: string; status?: string; detail?: string }[]
+    note: string
+  }
+  neighbour_hint: string | null
+  weather: { date: string; rain_mm: number | null; rain_3d_mm: number; temp_max_c: number | null; source: string } | null
+}
+
+export const useDmaContext = (dmaId: string | undefined) =>
+  useQuery({ queryKey: ['dma-context', dmaId], queryFn: () => get<DmaContext>(`${V1}/dmas/${dmaId}/context`), enabled: Boolean(dmaId) })

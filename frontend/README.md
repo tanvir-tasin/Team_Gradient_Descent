@@ -26,6 +26,6 @@ In the Compose stack the built files are served by nginx on `http://127.0.0.1:80
 | `/dma/:id` | Detail | One DMA's card; where a tap lands on a phone |
 | `/cases`, `/cases/:id` | List, Detail | Cases, actions and the audit trail |
 | `/data` | List | Rejected rows and reports with unresolved locations |
-| `/demo` | Settings | Admin only: scenario replay, fault switches, reset |
+| `/demo` | Settings | Admin only: scenario replay with its result, fault switches, outage commands, invalid ingest, reset |
 
 Response types in `src/api/types.ts` are kept by hand, because the backend returns these payloads as plain dictionaries and its OpenAPI document does not describe their fields.

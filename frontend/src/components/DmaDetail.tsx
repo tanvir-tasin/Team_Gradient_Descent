@@ -3,7 +3,8 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
-import { useCase, useItem } from '@/api/hooks'
+import { useCase, useDmaContext, useItem } from '@/api/hooks'
+import { AssetGraph } from '@/components/AssetGraph'
 import type { QueueItemDetail } from '@/api/types'
 import { assessmentLabel, capLabel, caveatLabel, humanise, localTime, nextStepLabel, patternLabel, reviewLabel } from '@/lib/labels'
 import { BandBadge, ConfidenceRing, DegradedBadge, Disclosure, Empty, ErrorNote, Field, Notice, ReviewBadge, Segmented, StatusBadge } from '@/components/bits'
@@ -184,11 +185,24 @@ interface ReportGroup {
 
 function EvidenceTab({ item }: { item: QueueItemDetail }) {
   const groups = (item.role_details.citizen?.groups as ReportGroup[] | undefined) ?? []
+  const context = useDmaContext(item.dma_id)
   return (
     <div className="space-y-4">
       <Suspense fallback={<Skeleton className="h-52 w-full" />}>
         <NightFlowChart dmaId={item.dma_id} />
       </Suspense>
+
+      {context.data?.weather && (
+        <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm">
+          <span className="font-medium">Weather that day:</span>{' '}
+          {context.data.weather.rain_mm ?? 0} mm rain ({context.data.weather.rain_3d_mm} mm over 3 days), max {context.data.weather.temp_max_c} °C
+          <span className="block text-xs text-muted-foreground">Context only, not used in the rank · {context.data.weather.source}</span>
+        </p>
+      )}
+
+      <Disclosure title={`Connected assets${context.data ? ` (${context.data.graph.nodes.length})` : ''}`}>
+        <AssetGraph dmaId={item.dma_id} />
+      </Disclosure>
 
       {groups.length > 0 && (
         <Disclosure title={`Citizen reports (${groups.reduce((n, g) => n + g.report_ids.length, 0)} → ${groups.length} distinct)`}>
