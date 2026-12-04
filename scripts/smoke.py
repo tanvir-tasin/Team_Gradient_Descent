@@ -8,19 +8,35 @@ alone and together, invalid ingest, and reset. Exits non-zero on the first failu
 """
 
 import json
+import os
 import sys
+import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000").rstrip("/")
 ROOT = Path(__file__).resolve().parents[1]
 checks = 0
+token = ""
+
+
+def admin_password() -> str:
+    """From the environment, or from the .env that `make up` generated."""
+    if os.environ.get("ADMIN_PASSWORD"):
+        return os.environ["ADMIN_PASSWORD"]
+    for line in (ROOT / ".env").read_text().splitlines():
+        if line.startswith("ADMIN_PASSWORD="):
+            return line.partition("=")[2]
+    sys.exit("ADMIN_PASSWORD not found in the environment or in .env")
 
 
 def call(method: str, path: str, body: bytes | None = None, content_type: str = "application/json"):
     request = urllib.request.Request(BASE + path, data=body, method=method)  # noqa: S310
     if body is not None:
         request.add_header("Content-Type", content_type)
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(request, timeout=30) as reply:  # noqa: S310
         return json.load(reply)
 
@@ -52,6 +68,15 @@ def band(item):
 
 
 check("stack is ready", call("GET", "/readyz")["status"], "ok")
+try:
+    call("GET", "/api/v1/priorities")
+    refused = 200
+except urllib.error.HTTPError as error:
+    refused = error.code
+check("the API refuses callers who are not signed in", refused, 401)
+form = urllib.parse.urlencode({"username": "admin", "password": admin_password()}).encode()
+token = call("POST", "/api/v1/auth/token", form, "application/x-www-form-urlencoded")["access_token"]
+check("admin can sign in", bool(token), True)
 call("POST", "/api/v1/scenarios/reset", b"")
 
 queue = call("GET", "/api/v1/priorities")
@@ -60,6 +85,12 @@ check("baseline top two", [i["dma_id"] for i in queue["items"][:2]], ["DMA-GUL-0
 check("ranking factors are visible", sorted(queue["items"][0]["factor_breakdown"])[:3], ["citizen", "hydraulic", "impact"])
 card = call("GET", "/api/v1/priorities/DMA-GUL-014")["item"]
 check("card in three languages", sorted(card["explanation"]), ["banglish", "bn", "en"])
+case = queue["items"][0]["case"]
+check(
+    "a high-priority case shows owner, assignee, next step and status",
+    (case["owner"], case["sent_to"], case["next_step"], case["status"]),
+    ("coordinator", "crew_lead_night", "acoustic_survey", "assigned"),
+)
 check("two risk pattern types with evidence", len({i["assessment"] for i in queue["items"]} - {"normal"}) >= 2, True)
 
 b = rows(call("POST", "/api/v1/scenarios/b/replay", b""), "watch")
@@ -84,6 +115,12 @@ check(
 invalid = upload("/api/v1/ingest/dma_metrics", ROOT / "Data_Pack" / "samples" / "invalid_ingest.csv")
 check("invalid ingest: all six rows rejected", (invalid["accepted"], invalid["rejected"]), (0, 6))
 check("invalid ingest: rejections are logged", len(call("GET", f"/api/v1/ingest/rejections?batch_id={invalid['batch_id']}")), 6)
+
+e = call("POST", "/api/v1/scenarios/e/replay", b"")
+check("E: work order closure closes the linked case", e["steps"][0]["case_closed"], "CASE-0001")
+audit = call("GET", "/api/v1/cases/1/audit")
+check("E: closure is in the audit trail and the chain verifies", (audit["events"][-1]["event_type"], audit["chain"]["valid"]), ("closed_by_work_order_update", True))
+check("E: rank refreshes", rows(e, "watch")["DMA-GUL-014"]["rank"], 2)
 
 call("POST", "/api/v1/scenarios/reset", b"")
 queue = call("GET", "/api/v1/priorities")

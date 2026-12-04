@@ -1,4 +1,4 @@
-.PHONY: up down reset health logs ps test test-integration evaluate smoke replay reset-data lint format typecheck load-invalid
+.PHONY: up down reset health logs ps test test-integration evaluate smoke replay reset-data demo-logins lint format typecheck load-invalid
 
 PY := .venv/bin/python
 
@@ -43,6 +43,9 @@ replay:        ## Replay scenarios on a clean baseline, e.g. make replay S="b c"
 
 reset-data:    ## Restore the baseline data
 	@docker compose exec -T api python -m app.cli reset
+
+demo-logins:   ## Show the demo usernames and their generated passwords
+	@grep -E '^(COORDINATOR|CREW_LEAD|ANALYST|ADMIN)_PASSWORD=' .env | sed 's/_PASSWORD=/  /' | tr 'A-Z' 'a-z'
 
 load-invalid:  ## Run samples/invalid_ingest.csv through ingest to show rejection and logging
 	@docker compose exec -T api python -m app.cli run-invalid

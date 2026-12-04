@@ -186,7 +186,7 @@ Not used, with reasons: LightGBM (no labels to learn from), statsmodels STL (the
 | `dma_quality_overlay` | Scenario C flags with `applies_at`. No metric row is created, so last known readings keep their original timestamps. |
 | `pressure_event`, `work_order`, `work_order_event` | Work-order changes are appended to `work_order_event`. |
 | `citizen_report`, `report_cluster` | Raw fields plus `detected_language`, `normalized_text`, `symptom`, `resolved_dma_id`, `resolution_method`, `needs_review`, `cluster_id`, `dedup_method`. |
-| `case`, `case_event` | State, owner, assignee, next step, version column for optimistic locking. Events are append-only and hash-chained. |
+| `case_file`, `case_event` | State, owner, assignee, next step, version column for optimistic locking. Events are append-only and hash-chained. (`case` is an SQL reserved word.) |
 | `ingest_batch`, `ingest_rejection` | File, entity, counts, and per-row reason codes with the redacted row. |
 | `ranking_snapshot`, `fusion_event` | Full scored queue per run with `policy_version`, trigger and ranker used. |
 | `system_state`, `fault_flag`, `app_user` | Replay clock, demo fault switches, seeded demo users. |
