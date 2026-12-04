@@ -1,11 +1,18 @@
 """Runtime settings. Every value comes from the environment; nothing secret has a default."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
+
+
+def _default_data_pack_dir() -> Path:
+    """The repository copy when running from a checkout, the mounted copy in a container."""
+    checkout = Path(__file__).resolve().parents[2] / "Data_Pack"
+    return checkout if checkout.is_dir() else Path("/data/Data_Pack")
 
 
 class Settings(BaseSettings):
@@ -29,6 +36,9 @@ class Settings(BaseSettings):
     intelligence_timeout_s: float = 3.0
 
     demo_mode: bool = False
+    data_pack_dir: Path = _default_data_pack_dir()
+    max_upload_bytes: int = 5 * 1024 * 1024
+    max_upload_rows: int = 50_000
     cors_origins: str = ""  # comma-separated list of allowed origins
 
     @property
