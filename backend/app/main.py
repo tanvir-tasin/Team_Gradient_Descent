@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.api import admin, auth, cases, health, ingest, priorities, scenarios
+from app.api import admin, auth, cases, context, health, ingest, priorities, scenarios
 from app.auth.deps import current_user
 from app.cases.service import refresh_gauges
 from app.core.app_factory import create_app
@@ -74,3 +74,4 @@ app.include_router(priorities.router, prefix="/api/v1", dependencies=signed_in)
 app.include_router(scenarios.router, prefix="/api/v1", dependencies=signed_in)
 app.include_router(cases.router, prefix="/api/v1", dependencies=signed_in)
 app.include_router(admin.router, prefix="/api/v1", dependencies=signed_in)
+app.include_router(context.router, prefix="/api/v1", dependencies=signed_in)

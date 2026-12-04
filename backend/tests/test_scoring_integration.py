@@ -169,3 +169,26 @@ def test_no_data_is_a_clear_503(db, in_process, api):
     reply = api.get("/api/v1/priorities")
     assert reply.status_code == 503
     assert reply.json()["detail"]["code"] == "no_data"
+
+
+def test_map_and_timeseries_for_the_ui(db, loaded, in_process, api):
+    body = api.get("/api/v1/map").json()
+    dmas = {d["dma_id"]: d for d in body["dmas"]}
+    assert len(dmas) == 8 and len(body["sites"]) == 5
+    assert (
+        dmas["DMA-GUL-014"]["geometry"]["type"] == "Polygon"
+        and not dmas["DMA-GUL-014"]["approximate"]
+    )
+    assert dmas["DMA-UTT-011"]["geometry"] is None and dmas["DMA-UTT-011"]["approximate"]
+    assert (dmas["DMA-GUL-014"]["rank"], dmas["DMA-GUL-014"]["confidence_band"]) == (1, "high")
+    assert "synthetic" in body["note"]
+
+    series = api.get("/api/v1/dmas/DMA-GUL-014/timeseries").json()
+    assert len(series["points"]) == 32
+    assert sum(p["is_generated"] for p in series["points"]) == 28
+    assert (
+        series["points"][-1]["night_flow_kl_h"] == 21.5
+        and series["points"][-1]["apparent_loss_kl"] == 72.0
+    )
+    assert series["baseline"]["days"] == 28 and 18.0 < series["baseline"]["night_flow_kl_h"] < 18.4
+    assert api.get("/api/v1/dmas/DMA-NOPE-000/timeseries").status_code == 404
