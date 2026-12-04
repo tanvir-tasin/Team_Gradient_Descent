@@ -213,3 +213,33 @@ export function useUpload() {
     onSettled: () => client.invalidateQueries(),
   })
 }
+
+export interface OverviewData {
+  trend: {
+    snapshot_id: number
+    generated_at: string
+    trigger: string
+    ranker: string
+    high: number
+    medium: number
+    low: number
+    review: number
+    degraded: number
+    unusual: number
+    top_priority: number
+  }[]
+  alerts: { available: boolean; items: { name: string; severity: string; state: string; summary: string; since: string | null }[] }
+  cases: {
+    by_status: Record<string, number>
+    recent: { case_ref: string; dma_id: string; event_type: string; to_status: string | null; actor_role: string; recorded_at: string }[]
+  }
+  ingest: {
+    recent: { batch_id: number; entity: string; source: string; accepted: number; rejected: number; skipped_duplicate: number; created_at: string }[]
+    rejections_by_reason: { reason: string; count: number }[]
+  }
+  reports: { by_channel: Record<string, number>; by_dma: { dma_id: string; raw: number; distinct: number }[] }
+  scoring_ms: Record<string, number>
+}
+
+export const useOverview = () =>
+  useQuery({ queryKey: ['overview'], queryFn: () => get<OverviewData>(`${V1}/overview`), refetchInterval: LIVE, placeholderData: keepPreviousData })

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'sonner'
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
@@ -11,8 +12,10 @@ import { DataReview } from '@/pages/DataReview'
 import { Demo } from '@/pages/Demo'
 import { DmaPage } from '@/pages/DmaPage'
 import { Login } from '@/pages/Login'
-import { Overview } from '@/pages/Overview'
 import { Queue } from '@/pages/Queue'
+
+// The dashboard pulls in the chart library, so it loads only when opened.
+const Overview = lazy(() => import('@/pages/Overview').then((m) => ({ default: m.Overview })))
 
 // A failed read is retried once; a 4xx is an answer, not a fault, so it is not retried.
 const client = new QueryClient({
@@ -48,7 +51,7 @@ export default function App() {
                 <Route element={<AppShell />}>
                   <Route index element={<Queue />} />
                   <Route path="dma/:dmaId" element={<DmaPage />} />
-                  <Route path="overview" element={<Overview />} />
+                  <Route path="overview" element={<Suspense fallback={null}><Overview /></Suspense>} />
                   <Route path="cases" element={<Cases />} />
                   <Route path="cases/:caseId" element={<CaseDetail />} />
                   <Route path="data" element={<DataReview />} />
