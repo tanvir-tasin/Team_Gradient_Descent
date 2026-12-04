@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 import structlog
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.config import get_settings
@@ -45,6 +46,12 @@ def create_app(service: str, title: str, on_startup: Callable[[], None] | None =
     async def request_context(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
+        declared = request.headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > settings.max_request_bytes:
+            return JSONResponse(
+                {"detail": {"code": "request_too_large", "message": "Request body is too large."}},
+                status_code=413,
+            )
         supplied = request.headers.get("x-request-id", "")
         request_id = supplied if _REQUEST_ID.match(supplied) else uuid.uuid4().hex
         structlog.contextvars.bind_contextvars(request_id=request_id)

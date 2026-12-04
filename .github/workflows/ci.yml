@@ -47,6 +47,10 @@ jobs:
         run: pytest -q --cov=app --cov-report=term-missing
       - name: Dependency audit
         run: pip-audit -r requirements.txt
+      - name: Static security check (medium severity and above)
+        run: bandit -q -r app -ll
+      - name: Offline validation agrees with every organizer tag
+        run: python -m app.cli validate-offline --out /tmp/validation
 
   compose:
     runs-on: ubuntu-latest

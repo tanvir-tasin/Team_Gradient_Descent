@@ -68,3 +68,12 @@ def test_logs_are_json(capsys):
     assert record["service"] in ("api", "intelligence")
     assert record["component"] == "http"
     assert record["request_id"]
+
+
+def test_oversized_requests_are_refused_before_they_are_read():
+    with TestClient(api_app) as client:
+        reply = client.post(
+            "/api/v1/auth/token", content=b"x", headers={"Content-Length": str(50 * 1024 * 1024)}
+        )
+    assert reply.status_code == 413
+    assert reply.json()["detail"]["code"] == "request_too_large"

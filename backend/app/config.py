@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     data_pack_dir: Path = _default_data_pack_dir()
     max_upload_bytes: int = 5 * 1024 * 1024
     max_upload_rows: int = 50_000
+    max_request_bytes: int = 6 * 1024 * 1024
     cors_origins: str = ""  # comma-separated list of allowed origins
 
     @property

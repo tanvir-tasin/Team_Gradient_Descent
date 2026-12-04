@@ -1,4 +1,4 @@
-.PHONY: up down reset health logs ps test test-integration evaluate smoke replay reset-data demo-logins check-dashboards dashboards demo-intelligence-down demo-intelligence-up demo-db-down demo-db-up lint format typecheck load-invalid
+.PHONY: up down reset health logs ps test test-integration evaluate smoke replay reset-data demo-logins check-dashboards dashboards demo-intelligence-down demo-intelligence-up demo-db-down demo-db-up load-test validate security lint format typecheck load-invalid
 
 PY := .venv/bin/python
 
@@ -65,6 +65,15 @@ demo-db-down:  ## Resilience demo: stop the database (queue stays up read-only, 
 
 demo-db-up:    ## Bring the database back
 	docker compose start db
+
+load-test:     ## Load test at 10, 25 and 50 concurrent operators; writes docs/LOAD_TEST_REPORT.md
+	@python3 scripts/load_test.py
+
+validate:      ## Check patterns against the organizers' tags and the holdout file
+	cd backend && ../$(PY) -m app.cli validate-offline --out ../docs/evaluation
+
+security:      ## Dependency audit and static security check
+	cd backend && ../$(PY) -m pip_audit -r requirements.txt && ../$(PY) -m bandit -q -r app -ll
 
 load-invalid:  ## Run samples/invalid_ingest.csv through ingest to show rejection and logging
 	@docker compose exec -T api python -m app.cli run-invalid
