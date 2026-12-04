@@ -6,6 +6,7 @@ from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, Upload
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth.deps import require_roles
 from app.config import get_settings
 from app.db import get_session
 from app.ingest import service
@@ -15,6 +16,8 @@ from app.models import IngestBatch, IngestRejection
 
 router = APIRouter(tags=["ingest"])
 Db = Annotated[Session, Depends(get_session)]
+# Loading data changes the queue for everyone, so it is limited to these roles.
+Writer = Depends(require_roles("coordinator", "analyst"))
 
 
 def _fail(exc: service.IngestError) -> HTTPException:
@@ -32,7 +35,7 @@ async def _read_upload(file: UploadFile) -> bytes:
     return payload
 
 
-@router.post("/ingest/pressure-feed-status")
+@router.post("/ingest/pressure-feed-status", dependencies=[Writer])
 def ingest_pressure_feed_status(db: Db, document: Annotated[Any, Body()]) -> dict[str, Any]:
     """Apply a pressure_feed_status document (scenario C format)."""
     try:
@@ -43,7 +46,7 @@ def ingest_pressure_feed_status(db: Db, document: Annotated[Any, Body()]) -> dic
     return result.as_dict()
 
 
-@router.post("/ingest/{entity}")
+@router.post("/ingest/{entity}", dependencies=[Writer])
 async def ingest_file(entity: str, db: Db, file: Annotated[UploadFile, File()]) -> dict[str, Any]:
     """Upload a CSV or JSON file for one entity. Invalid rows are rejected and logged;
     valid rows in the same file are still loaded."""
@@ -74,7 +77,7 @@ async def ingest_file(entity: str, db: Db, file: Annotated[UploadFile, File()]) 
     return result.as_dict()
 
 
-@router.patch("/work-orders/{wo_id}")
+@router.patch("/work-orders/{wo_id}", dependencies=[Writer])
 def update_work_order(wo_id: str, db: Db, document: Annotated[Any, Body()]) -> dict[str, Any]:
     """Merge a work_order_update document into an existing work order (scenario E format)."""
     if not isinstance(document, dict) or document.get("wo_id", wo_id) != wo_id:

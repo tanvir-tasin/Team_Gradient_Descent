@@ -10,6 +10,7 @@ from app.ingest.files import read_document, read_rows
 from app.main import app
 from app.models import RankingSnapshot
 from app.scoring import client as scoring_client
+from tests.conftest import sign_in
 
 pytestmark = pytest.mark.integration
 SCENARIOS = get_settings().data_pack_dir / "scenarios"
@@ -29,9 +30,9 @@ def in_process(monkeypatch):
 
 
 @pytest.fixture
-def api():
+def api(db):
     with TestClient(app) as client:
-        yield client
+        yield sign_in(client, db)
 
 
 def snapshots(db):

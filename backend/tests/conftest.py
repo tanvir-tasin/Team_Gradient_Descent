@@ -52,3 +52,36 @@ def db(_migrated_engine):
         conn.execute(text("INSERT INTO system_state (id) VALUES (1)"))
     with Session(_migrated_engine, expire_on_commit=False) as session:
         yield session
+
+
+os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret-test-secret")
+os.environ.setdefault("LOGIN_RATE_LIMIT", "10000/minute")
+for _name in ("COORDINATOR", "CREW_LEAD", "ANALYST", "ADMIN"):
+    os.environ.setdefault(f"{_name}_PASSWORD", f"{_name.lower()}-pw")
+
+_HASHES: dict[str, str] = {}
+
+
+def sign_in(client, db, role="admin"):
+    """Create the demo users (hashing each password once per run) and sign `client` in."""
+    from app.auth.security import hash_password
+    from app.auth.users import DEMO_USERS
+    from app.models import AppUser
+
+    for username, full_name, user_role in DEMO_USERS:
+        if db.get(AppUser, username) is None:
+            password = f"{username}-pw"
+            _HASHES.setdefault(username, hash_password(password))
+            db.add(
+                AppUser(
+                    username=username,
+                    full_name=full_name,
+                    role=user_role,
+                    password_hash=_HASHES[username],
+                )
+            )
+    db.commit()
+    reply = client.post("/api/v1/auth/token", data={"username": role, "password": f"{role}-pw"})
+    assert reply.status_code == 200, reply.text
+    client.headers["Authorization"] = f"Bearer {reply.json()['access_token']}"
+    return client

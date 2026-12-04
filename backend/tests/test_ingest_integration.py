@@ -23,6 +23,7 @@ from app.models import (
     WorkOrder,
     WorkOrderEvent,
 )
+from tests.conftest import sign_in
 
 pytestmark = pytest.mark.integration
 PACK = get_settings().data_pack_dir
@@ -172,6 +173,7 @@ def test_work_order_update_for_unknown_order_is_refused(db, loaded):
 def test_api_upload_reports_rejections(db, loaded):
     payload = (PACK / "samples" / "invalid_ingest.csv").read_bytes()
     with TestClient(app) as client:
+        sign_in(client, db)
         reply = client.post(
             "/api/v1/ingest/dma_metrics",
             files={"file": ("invalid_ingest.csv", payload, "text/csv")},

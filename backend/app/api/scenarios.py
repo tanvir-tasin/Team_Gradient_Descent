@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.auth.deps import require_roles
 from app.config import get_settings
 from app.db import get_session
 from app.scenarios import engine
@@ -21,6 +22,7 @@ def require_demo_mode() -> None:
 router = APIRouter(tags=["scenarios"])
 Db = Annotated[Session, Depends(get_session)]
 Demo = Depends(require_demo_mode)
+Admin = Depends(require_roles())  # no extra roles: admin only
 
 
 class ReplayRequest(BaseModel):
@@ -47,19 +49,19 @@ def list_scenarios() -> list[dict[str, Any]]:
     return engine.describe()
 
 
-@router.post("/scenarios/reset", dependencies=[Demo])
+@router.post("/scenarios/reset", dependencies=[Demo, Admin])
 def reset(db: Db) -> dict[str, Any]:
     """Wipe operational data and reload the baseline from Data_Pack/samples."""
     return engine.reset(db)
 
 
-@router.post("/scenarios/replay", dependencies=[Demo])
+@router.post("/scenarios/replay", dependencies=[Demo, Admin])
 def replay_many(body: ReplayRequest, db: Db) -> dict[str, Any]:
     """Replay several scenarios together on one baseline, for example B and C."""
     return _replay(db, body.ids, body.reset)
 
 
-@router.post("/scenarios/{scenario_id}/replay", dependencies=[Demo])
+@router.post("/scenarios/{scenario_id}/replay", dependencies=[Demo, Admin])
 def replay_one(
     scenario_id: str,
     db: Db,

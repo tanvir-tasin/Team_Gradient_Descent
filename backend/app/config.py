@@ -36,6 +36,14 @@ class Settings(BaseSettings):
     intelligence_timeout_s: float = 3.0
 
     demo_mode: bool = False
+
+    jwt_secret: SecretStr = SecretStr("")
+    access_token_ttl_min: int = 60
+    login_rate_limit: str = "10/minute"
+    coordinator_password: SecretStr = SecretStr("")
+    crew_lead_password: SecretStr = SecretStr("")
+    analyst_password: SecretStr = SecretStr("")
+    admin_password: SecretStr = SecretStr("")
     data_pack_dir: Path = _default_data_pack_dir()
     max_upload_bytes: int = 5 * 1024 * 1024
     max_upload_rows: int = 50_000

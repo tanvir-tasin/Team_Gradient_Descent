@@ -55,6 +55,12 @@ services:
       INTELLIGENCE_URL: http://intelligence:8001
       INTELLIGENCE_MODE: ${INTELLIGENCE_MODE:-service}
       DEMO_MODE: ${DEMO_MODE:-true}
+      JWT_SECRET: ${JWT_SECRET:?run "make up" to create .env}
+      ACCESS_TOKEN_TTL_MIN: ${ACCESS_TOKEN_TTL_MIN:-480}
+      COORDINATOR_PASSWORD: ${COORDINATOR_PASSWORD:?run "make up" to create .env}
+      CREW_LEAD_PASSWORD: ${CREW_LEAD_PASSWORD:?run "make up" to create .env}
+      ANALYST_PASSWORD: ${ANALYST_PASSWORD:?run "make up" to create .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?run "make up" to create .env}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
     volumes:
       - ./Data_Pack:/data/Data_Pack:ro

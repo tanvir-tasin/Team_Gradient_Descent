@@ -11,6 +11,7 @@ from app.ingest import samples
 from app.main import app
 from app.models import CitizenReport, DmaMetric, RankingSnapshot, WorkOrder, WorkOrderEvent
 from app.scoring import client as scoring_client
+from tests.conftest import sign_in
 
 pytestmark = pytest.mark.integration
 
@@ -23,7 +24,7 @@ def api(db, monkeypatch):
     monkeypatch.setattr(get_settings(), "intelligence_mode", "inprocess")
     monkeypatch.setattr(get_settings(), "demo_mode", True)
     with TestClient(app) as client:
-        yield client
+        yield sign_in(client, db)
 
 
 def watch(body):
