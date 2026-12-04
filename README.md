@@ -21,7 +21,7 @@ make demo-logins   # prints the four demo usernames and their generated password
 
 | What | Where |
 |---|---|
-| **Operator UI** | http://127.0.0.1:8080 (sign in with a demo login) |
+| **Operator UI** | http://127.0.0.1:8080 (sign in with a demo login). Its Overview tab shows system health and links to Grafana. |
 | API and interactive docs | http://127.0.0.1:8000/docs (use **Authorize** with a demo login) |
 | Health | http://127.0.0.1:8000/health |
 | Grafana | http://127.0.0.1:3001 (user `admin`, password `GRAFANA_ADMIN_PASSWORD` in `.env`) |

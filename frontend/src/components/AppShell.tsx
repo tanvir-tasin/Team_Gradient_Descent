@@ -20,6 +20,7 @@ export function AppShell() {
   const location = useLocation()
   const links = [
     { to: '/', label: 'Queue', end: true },
+    { to: '/overview', label: 'Overview' },
     { to: '/cases', label: 'Cases' },
     { to: '/data', label: 'Data review' },
     ...(can() ? [{ to: '/demo', label: 'Demo' }] : []),

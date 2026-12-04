@@ -11,6 +11,7 @@ import { DataReview } from '@/pages/DataReview'
 import { Demo } from '@/pages/Demo'
 import { DmaPage } from '@/pages/DmaPage'
 import { Login } from '@/pages/Login'
+import { Overview } from '@/pages/Overview'
 import { Queue } from '@/pages/Queue'
 
 // A failed read is retried once; a 4xx is an answer, not a fault, so it is not retried.
@@ -47,6 +48,7 @@ export default function App() {
                 <Route element={<AppShell />}>
                   <Route index element={<Queue />} />
                   <Route path="dma/:dmaId" element={<DmaPage />} />
+                  <Route path="overview" element={<Overview />} />
                   <Route path="cases" element={<Cases />} />
                   <Route path="cases/:caseId" element={<CaseDetail />} />
                   <Route path="data" element={<DataReview />} />

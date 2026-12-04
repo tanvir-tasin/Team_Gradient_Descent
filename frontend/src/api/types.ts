@@ -204,6 +204,11 @@ export interface ReviewReport {
 export interface Health {
   status: 'ok' | 'degraded' | 'down'
   policy_version: string
+  version: string
+  components: Record<string, { status: string; mode?: string }>
+  ingest?: { status: string }
   roles?: Record<string, string>
-  ranking?: { status: string }
+  feeds?: { sensor_id: string; dma_id: string; feed_status: string; age_minutes: number | null }[]
+  ranking?: { status: string; ranker?: string; degraded_dmas?: number; review_required?: number }
+  fault_switches?: { disabled_roles: string[]; force_fallback: boolean }
 }
