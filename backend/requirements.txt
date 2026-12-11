@@ -1,6 +1,6 @@
 # Runtime dependencies. Versions are the latest stable releases on PyPI as of 2026-12-04,
 # installed together and verified with `pip check` on Python 3.12.
-fastapi==0.165.1
+fastapi==0.165.2
 uvicorn[standard]==0.55.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
