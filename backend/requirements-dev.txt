@@ -2,7 +2,7 @@
 -r requirements.txt
 pytest==9.2.0
 pytest-cov==7.1.0
-hypothesis==6.170.28
+hypothesis==6.170.33
 ruff==0.17.6
 mypy==2.4.1
 locust==2.48.0
